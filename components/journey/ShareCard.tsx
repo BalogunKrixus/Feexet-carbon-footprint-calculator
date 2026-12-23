@@ -9,7 +9,7 @@ import type { GreenPrintState, Result } from "@/store/state";
 
 export const SITE = "carbon-calculator.feexet.com";
 
-/** A picture of the person's own street, sized for WhatsApp. */
+/** A picture of the person's own compound, sized for WhatsApp. */
 export function ShareCard({ state, result, promises, after, onClose }: { state: GreenPrintState; result: Result; promises: Action[]; after: number; onClose: () => void }) {
   const box = useRef<HTMLDialogElement>(null), card = useRef<HTMLDivElement>(null);
   const [msg, setMsg] = useState("");
@@ -37,11 +37,11 @@ export function ShareCard({ state, result, promises, after, onClose }: { state: 
   const copy = async () => { try { await navigator.clipboard.writeText(text); setMsg("Message copied."); } catch { setMsg("Copying is blocked in this browser."); } };
 
   return createPortal(
-    <dialog ref={box} className="gp-share" onClose={onClose} onClick={(e) => e.target === box.current && onClose()} aria-label="Share my street">
+    <dialog ref={box} className="gp-share" onClose={onClose} onClick={(e) => e.target === box.current && onClose()} aria-label="Share my GreenPrint">
       <div ref={card} className="gp-card">
         <div className="gp-card-world"><World place="result" state={state} promises={promises.map((p) => p.id)} haze={Math.min(0.6, after / 6)} compact still /></div>
         <div className="gp-card-text">
-          <p>{state.profile.firstName}’s street{state.profile.state ? `, ${state.profile.state}` : ""}</p>
+          <p>{state.profile.firstName}’s compound{state.profile.state ? `, ${state.profile.state}` : ""}</p>
           <b>{promises.length ? `${result.totalTonnesCo2PerYear.toFixed(1)} to ${after.toFixed(1)}` : result.totalTonnesCo2PerYear.toFixed(1)}</b>
           <p>tonnes of CO₂ a year{promises.length ? `, with ${promises.length} ${promises.length === 1 ? "promise" : "promises"}` : ""}</p>
           <small>What does your day leave behind?<br />{SITE}</small>

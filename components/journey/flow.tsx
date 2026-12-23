@@ -73,12 +73,12 @@ export const STEPS: Step[] = [
   q({
     id: "ride", place: "road", category: "transport", title: "How do you get around most days?",
     options: () => [
-      { value: "own-car", label: "My own car", art: <Pic n="redcar" />, patch: { mainMode: "own-car" } },
-      { value: "ride-hail", label: "Bolt, Uber or inDrive", art: <Pic n="navycar" />, patch: { mainMode: "ride-hail", carFuelPerWeek: null } },
-      { value: "danfo-brt", label: "Danfo or BRT", art: <Pic n="danfo" />, patch: { mainMode: "danfo-brt", carFuelPerWeek: null } },
-      { value: "keke", label: "Keke", art: <Pic n="keke" />, patch: { mainMode: "keke", carFuelPerWeek: null } },
-      { value: "okada", label: "Okada", art: <Pic n="okada" />, patch: { mainMode: "okada", carFuelPerWeek: null } },
-      { value: "walk", label: "I mostly walk", art: <Pic n="walker" />, patch: { mainMode: "walk", carFuelPerWeek: null } },
+      { value: "own-car", label: "My own car", art: <Pic n="i-redcar" />, patch: { mainMode: "own-car" } },
+      { value: "ride-hail", label: "Bolt, Uber or inDrive", art: <Pic n="i-navycar" />, patch: { mainMode: "ride-hail", carFuelPerWeek: null } },
+      { value: "danfo-brt", label: "Danfo or BRT", art: <Pic n="i-danfo" />, patch: { mainMode: "danfo-brt", carFuelPerWeek: null } },
+      { value: "keke", label: "Keke", art: <Pic n="i-keke" />, patch: { mainMode: "keke", carFuelPerWeek: null } },
+      { value: "okada", label: "Okada", art: <Pic n="i-okada" />, patch: { mainMode: "okada", carFuelPerWeek: null } },
+      { value: "walk", label: "I mostly walk", art: <Pic n="sandals" />, patch: { mainMode: "walk", carFuelPerWeek: null } },
     ], selected: (a) => a.transport?.mainMode,
   }),
   q({

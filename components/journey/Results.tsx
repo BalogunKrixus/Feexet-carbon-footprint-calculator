@@ -12,7 +12,7 @@ import { formatKg, formatNaira } from "./format";
 import { ShareCard } from "./ShareCard";
 
 const FILL: Record<string, string> = { power: "#05A7B4", transport: "#F2A93B", cooking: "#D9532F", food: "#2F8F55", goods: "#7A4B9C", waste: "#6C818C" };
-const PIC: Record<string, Cutout> = { power: "gen1", transport: "redcar", cooking: "pot", food: "basket", goods: "clothes", waste: "wastebag" };
+const PIC: Record<string, Cutout> = { power: "gen1", transport: "i-redcar", cooking: "pot", food: "basket", goods: "clothes", waste: "wastebag" };
 
 const BackLink = ({ onBack }: { onBack: () => void }) => <button type="button" className="gp-link gp-back" onClick={onBack}>Back</button>;
 
@@ -46,7 +46,7 @@ function Road({ you, marks }: { you: number; marks: [string, number, string][] }
   const max = Math.max(you, ...marks.map((m) => m[1] * 1.5)), X = (v: number) => 20 + (v / max) * 420;
   const sorted = [...marks].sort((a, b) => a[1] - b[1]);
   return (
-    <svg viewBox="0 0 460 204" className="gp-roadchart" role="img" aria-label={`You: ${you} tonnes. ${marks.map((m) => `${m[0]}: ${m[1]} tonnes`).join(". ")}`}>
+    <svg viewBox="0 34 460 170" className="gp-roadchart" role="img" aria-label={`You: ${you} tonnes. ${marks.map((m) => `${m[0]}: ${m[1]} tonnes`).join(". ")}`}>
       <path d="M8 112H452" stroke="#3A4955" strokeWidth={18} strokeLinecap="round" /><path d="M14 112H446" stroke="#fff" strokeOpacity={0.6} strokeWidth={2.5} strokeDasharray="12 9" />
       {sorted.map(([label, v, c], i) => {
         // Flags hang to the right, furthest-left lowest, so no pole crosses a label.
@@ -54,7 +54,7 @@ function Road({ you, marks }: { you: number; marks: [string, number, string][] }
         return <g key={label}><path d={`M${X(v)} 100V${low + 2}`} stroke={c} strokeWidth={4} /><circle cx={X(v)} cy={112} r={7} fill={c} stroke="#fff" strokeWidth={2.5} /><text x={X(v) + 8} y={low} fontSize={16} fontWeight={500} fill="currentColor">{label} {v.toFixed(1)}</text></g>;
       })}
       <motion.g initial={{ x: X(0) }} animate={{ x: X(you) }} transition={{ duration: 1.6, ease: [0.2, 0.7, 0.2, 1] }}>
-        <image href={`${SRC}walker.webp`} x={-17} y={34} width={34} height={77} /><text y={22} textAnchor={X(you) > 400 ? "end" : X(you) < 60 ? "start" : "middle"} fontSize={18} fontWeight={700} fill="currentColor">You {you.toFixed(1)}</text>
+        <image href={`${SRC}sandals.webp`} x={-34} y={66} width={68} height={43} /><text y={54} textAnchor={X(you) > 400 ? "end" : X(you) < 60 ? "start" : "middle"} fontSize={18} fontWeight={700} fill="currentColor">You {you.toFixed(1)}</text>
       </motion.g>
     </svg>
   );
@@ -89,14 +89,14 @@ export function BreakdownPanel({ state, result, onNext, onBack }: { state: Green
           </li>
         ))}
       </ul>
-      <button type="button" className="gp-btn gp-wide" onClick={onNext}>Clean up my street</button>
+      <button type="button" className="gp-btn gp-wide" onClick={onNext}>Clean up my compound</button>
     </div>
   );
 }
 
 const EFFORT = { low: "Easy win", medium: "Some effort", high: "Big move" };
 const ACT: Record<string, Cutout> = {
-  "small-inverter": "panels", "danfo-more": "danfo", "switch-to-gas": "cylinder", "firewood-gas": "cylinder", "compost-organic": "seedling", "less-beef": "beanplate", "reduce-car-trips": "walker",
+  "small-inverter": "panels", "danfo-more": "i-danfo", "switch-to-gas": "cylinder", "firewood-gas": "cylinder", "compost-organic": "seedling", "less-beef": "beanplate", "reduce-car-trips": "sandals",
   "local-food": "basket", "led-bulbs": "bulb", "gen-service": "gen2", "shift-grid-hours": "lantern", "buy-okrika": "clothes", "repair-electronics": "phone",
 };
 
@@ -109,7 +109,7 @@ export function ActionsPanel({ state, result, onToggle, onBack, onReset }: { sta
   return (
     <div>
       <BackLink onBack={onBack} />
-      <h2 tabIndex={-1}>Clean up your street</h2>
+      <h2 tabIndex={-1}>Clean up your compound</h2>
       <p className="gp-lead">Pick what you’ll really do and watch what happens outside.</p>
       <div className="gp-tally" aria-live="polite">
         <div><b>{after.toFixed(1)}</b><span>tonnes a year{mine.length ? `, down from ${result.totalTonnesCo2PerYear.toFixed(1)}` : " today"}</span></div>
@@ -129,7 +129,7 @@ export function ActionsPanel({ state, result, onToggle, onBack, onReset }: { sta
           );
         })}
       </ul>
-      <button ref={shareBtn} type="button" className="gp-btn gp-wide" onClick={() => setShare(true)}>Share my street</button>
+      <button ref={shareBtn} type="button" className="gp-btn gp-wide" onClick={() => setShare(true)}>Share my GreenPrint</button>
       <div className="gp-foot">
         <button type="button" className="gp-link" onClick={() => generateAndPrintReport(state, result, actions, state.plan.addedActions)}>Download report</button>
         <a className="gp-link" href="https://chat.whatsapp.com/KFoflVZTi2ZLx1EShJ74gG" target="_blank" rel="noopener noreferrer">Join the community</a>

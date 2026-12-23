@@ -78,13 +78,13 @@ export function Journey() {
   const haze = step.place === "result" ? Math.max(0, Math.min(1, after / 5000)) * (committed.length ? 0.55 : 1) : step.kind === "beat" && step.id !== "beat-food" ? 0.18 : 0;
   const reset = () => { s.reset(); setDir(-1); };
 
-  if (!ready) return <div className="gp-shell" style={{ background: "#0E8FA3" }} />;
+  if (!ready) return <div className="gp-shell" style={{ background: "#9FD0D8" }} />;
 
   return (
     <MotionConfig reducedMotion="user">
       <main className={`gp-shell ${calm ? "gp-calm" : ""} ${step.place === "power" ? "gp-night" : ""}`} data-kind={step.kind}>
-        <div className="gp-world" style={compact ? { height: `calc(100dvh - ${Math.max(0, panelH - 26)}px)` } : undefined}>
-          <World place={step.place} dir={dir} state={s} haze={haze} promises={committed.map((a) => a.id)} compact={compact} aspect={compact ? window.innerWidth / Math.max(160, window.innerHeight - panelH + 26) : undefined}
+        <div className="gp-world" style={compact ? { height: `calc(100dvh - ${Math.max(0, panelH - 22)}px)` } : undefined}>
+          <World place={step.place} dir={dir} state={s} haze={haze} promises={committed.map((a) => a.id)} compact={compact}
             onPickState={step.kind === "map" ? (name) => s.setLocation(name, "") : undefined} />
         </div>
 
