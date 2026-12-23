@@ -167,6 +167,16 @@ function calcWaste(waste: GreenPrintState["answers"]["waste"]): { kg: number; na
   return { kg, naira: 0 };
 }
 
+/** Whole-household totals for one category, used for the story beats between chapters. */
+export function householdTotals(answers: GreenPrintState["answers"], householdSize: number) {
+  return {
+    power: calcPower(answers.power, householdSize),
+    transport: calcTransport(answers.transport),
+    cooking: calcCooking(answers.cooking),
+    food: calcFood(answers.food),
+  };
+}
+
 const CATEGORY_COLORS: Record<string, string> = {
   power: "#05A7B4",
   transport: "#F2A93B",

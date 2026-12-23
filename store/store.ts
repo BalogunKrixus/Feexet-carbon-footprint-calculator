@@ -4,17 +4,17 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import {
   GreenPrintState, defaultState,
-  PowerAnswers, TransportAnswers, CookingAnswers, FoodAnswers, GoodsAnswers, WasteAnswers, Result,
+  GoodsAnswers, WasteAnswers, Result,
 } from "./state";
+
+type Answers = GreenPrintState["answers"];
 
 interface StoreActions {
   setFirstName: (name: string) => void;
   setLocation: (state: string, city: string) => void;
   setHouseholdSize: (size: number) => void;
-  setPowerAnswers: (answers: PowerAnswers) => void;
-  setTransportAnswers: (answers: TransportAnswers) => void;
-  setCookingAnswers: (answers: CookingAnswers) => void;
-  setFoodAnswers: (answers: FoodAnswers) => void;
+  /** Merge one or more answers into a category as they are given. */
+  patchAnswers: <K extends keyof Answers>(category: K, patch: Partial<NonNullable<Answers[K]>>) => void;
   setGoodsAnswers: (answers: GoodsAnswers) => void;
   setWasteAnswers: (answers: WasteAnswers) => void;
   setResult: (result: Result) => void;
@@ -51,17 +51,8 @@ export const useStore = create<Store>()(
       setHouseholdSize: (householdSize) =>
         set((s) => ({ profile: { ...s.profile, householdSize } })),
 
-      setPowerAnswers: (power) =>
-        set((s) => ({ answers: { ...s.answers, power } })),
-
-      setTransportAnswers: (transport) =>
-        set((s) => ({ answers: { ...s.answers, transport } })),
-
-      setCookingAnswers: (cooking) =>
-        set((s) => ({ answers: { ...s.answers, cooking } })),
-
-      setFoodAnswers: (food) =>
-        set((s) => ({ answers: { ...s.answers, food } })),
+      patchAnswers: (category, patch) =>
+        set((s) => ({ answers: { ...s.answers, [category]: { ...s.answers[category], ...patch } } })),
 
       setGoodsAnswers: (goods) =>
         set((s) => ({ answers: { ...s.answers, goods } })),
@@ -89,6 +80,9 @@ export const useStore = create<Store>()(
       name: "greenprint-state",
       storage: safeStorage,
       skipHydration: true,
+      // v2: the journey became one question per screen, so old step names no longer exist.
+      version: 2,
+      migrate: () => ({ ...defaultState }) as Store,
     }
   )
 );

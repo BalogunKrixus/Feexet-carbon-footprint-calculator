@@ -1,6 +1,7 @@
 import type { Result } from "@/store/state";
 import type { GreenPrintState } from "@/store/state";
 import type { Action } from "@/content/actions";
+import { promiseImpact } from "@/engine/recommend";
 
 function formatNaira(n: number): string {
   if (n >= 1_000_000) return `₦${(n / 1_000_000).toFixed(1)}m`;
@@ -110,8 +111,9 @@ export function generateAndPrintReport(
 ): void {
   const { profile, answers } = state;
   const committedActions = actions.filter((a) => addedActionIds.includes(a.id));
-  const totalKgSaved = committedActions.reduce((s, a) => s + a.kgSavedPerYear, 0);
-  const totalNairaSaved = committedActions.reduce((s, a) => s + a.nairaSavedPerYear, 0);
+  const { kg: totalKgSaved, naira: totalNairaSaved } = promiseImpact(committedActions, result, profile.householdSize);
+  // Food and shopping costs are rough proxies, so they are left out of the fuel and energy figure.
+  const energyNaira = result.perCategory.filter((c) => ["power", "transport", "cooking"].includes(c.category)).reduce((s, c) => s + c.nairaPerYear, 0);
   const newTonnes = Math.max(0, result.totalTonnesCo2PerYear - totalKgSaved / 1000);
 
   const categoryRows = result.perCategory.map((cat) => `
@@ -141,8 +143,8 @@ export function generateAndPrintReport(
           <div>
             <p style="color:#f1f5f9;font-size:14px;font-weight:600;margin:0 0 2px">${a.title}</p>
             <p style="color:#64748b;font-size:12px;margin:0">
-              Saves ${(a.kgSavedPerYear / 1000).toFixed(2)}t CO₂/yr
-              ${a.nairaSavedPerYear > 0 ? `&nbsp;·&nbsp;<span style="color:#F2A93B">${formatNaira(a.nairaSavedPerYear)}/yr</span>` : ""}
+              Saves ${(promiseImpact([a], result, profile.householdSize).kg / 1000).toFixed(2)}t CO₂/yr
+              ${promiseImpact([a], result, profile.householdSize).naira > 0 ? `&nbsp;·&nbsp;<span style="color:#F2A93B">${formatNaira(promiseImpact([a], result, profile.householdSize).naira)}/yr</span>` : ""}
             </p>
           </div>
         </div>
@@ -201,7 +203,7 @@ export function generateAndPrintReport(
     <div style="font-size:80px;font-weight:800;color:#f1f5f9;line-height:1;margin-bottom:4px">${result.totalTonnesCo2PerYear}</div>
     <div style="font-size:20px;color:#94a3b8;margin-bottom:20px">tonnes of CO₂ per year</div>
     <div style="display:inline-block;background:#F2A93B/15;border:1px solid #F2A93B/40;border-radius:10px;padding:10px 24px">
-      <span style="color:#F2A93B;font-size:22px;font-weight:700">${formatNaira(result.totalNairaPerYear)}/yr</span>
+      <span style="color:#F2A93B;font-size:22px;font-weight:700">${formatNaira(energyNaira)}/yr</span>
       <span style="color:#94a3b8;font-size:13px;margin-left:8px">in direct fuel and energy costs</span>
     </div>
   </div>
@@ -320,7 +322,7 @@ export function generateAndPrintReport(
   <!-- Footer -->
   <div style="text-align:center;padding-top:24px;border-top:1px solid #1e293b;margin-top:8px">
     <p style="color:#05A7B4;font-size:15px;font-weight:700;margin-bottom:4px">GreenPrint by Feexet</p>
-    <p style="color:#475569;font-size:12px">greenprint.feexet.com &nbsp;·&nbsp; Generated ${formatDate()}</p>
+    <p style="color:#475569;font-size:12px">carbon-calculator.feexet.com &nbsp;·&nbsp; Generated ${formatDate()}</p>
     <p style="color:#334155;font-size:11px;margin-top:8px">This report is personal and non-commercial. Emission factors are updated annually.</p>
   </div>
 

@@ -1,12 +1,10 @@
-import type { Metadata } from "next";
-import { Space_Grotesk } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import "@fontsource/space-grotesk/latin-400.css";
+import "@fontsource/space-grotesk/latin-ext-400.css";
+import "@fontsource/space-grotesk/latin-500.css";
+import "@fontsource/space-grotesk/latin-700.css";
+import "@fontsource/space-grotesk/latin-ext-700.css";
 import "./globals.css";
-
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-space-grotesk",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "GreenPrint: Know your carbon footprint",
@@ -14,9 +12,11 @@ export const metadata: Metadata = {
   keywords: ["carbon footprint", "Nigeria", "climate", "sustainability", "Feexet"],
 };
 
+export const viewport: Viewport = { themeColor: "#0E8FA3" };
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${spaceGrotesk.variable} h-full`}>
+    <html lang="en" className="h-full">
       <head>
         <link
           rel="preload"
@@ -26,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           crossOrigin="anonymous"
         />
       </head>
-      <body className="min-h-full font-body bg-near-black text-off-white antialiased">
+      <body className="min-h-full font-body antialiased">
         {children}
       </body>
     </html>
