@@ -84,7 +84,7 @@ export function Journey() {
     <MotionConfig reducedMotion="user">
       <main className={`gp-shell ${calm ? "gp-calm" : ""} ${step.place === "power" ? "gp-night" : ""}`} data-kind={step.kind}>
         <div className="gp-world" style={compact ? { height: `calc(100dvh - ${Math.max(0, panelH - 26)}px)` } : undefined}>
-          <World place={step.place} dir={dir} state={s} haze={haze} promises={committed.map((a) => a.id)} compact={compact}
+          <World place={step.place} dir={dir} state={s} haze={haze} promises={committed.map((a) => a.id)} compact={compact} aspect={compact ? window.innerWidth / Math.max(160, window.innerHeight - panelH + 26) : undefined}
             onPickState={step.kind === "map" ? (name) => s.setLocation(name, "") : undefined} />
         </div>
 

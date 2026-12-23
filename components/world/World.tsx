@@ -30,8 +30,8 @@ function MapScene({ value, onPick, small }: { value: string; small?: boolean; on
   );
 }
 
-/** Where to look on a phone, and how much of the painting to show. */
-const FOCUS: Record<Place, [cx: number, w: number]> = { welcome: [1130, 700], map: [1064, 660], home: [950, 800], kitchen: [810, 980], road: [990, 760], market: [980, 800], power: [950, 860], result: [930, 860] };
+/** Where to look on a phone. */
+const FOCUS: Record<Place, number> = { welcome: 1130, map: 1064, home: 950, kitchen: 810, road: 990, market: 980, power: 950, result: 930 };
 
 const slide = { enter: (d: number) => ({ x: d * 340, opacity: 0 }), center: { x: 0, opacity: 1 }, exit: (d: number) => ({ x: d * -240, opacity: 0 }) };
 
@@ -43,11 +43,13 @@ export interface WorldProps {
   haze?: number;
   promises?: string[];
   compact?: boolean;
+  /** Width over height of the space the scene has on a phone. */
+  aspect?: number;
   still?: boolean;
   onPickState?: (s: string) => void;
 }
 
-export function World({ place, dir = 1, state, haze = 0, promises = [], compact, still, onPickState }: WorldProps) {
+export function World({ place, dir = 1, state, haze = 0, promises = [], compact, aspect = 1, still, onPickState }: WorldProps) {
   const s = { ...state, small: compact };
   // Fetch the next paintings early so every arrival is instant.
   useEffect(() => {
@@ -60,7 +62,8 @@ export function World({ place, dir = 1, state, haze = 0, promises = [], compact,
     welcome: <WelcomeScene {...s} />, map: <MapScene value={state.profile.state} onPick={onPickState} small={compact} />, home: <HomeScene {...s} />, kitchen: <KitchenScene {...s} />,
     road: <RoadScene {...s} />, market: <MarketScene {...s} />, power: <PowerScene {...s} />, result: <ResultScene {...s} promises={promises} still={still} />,
   }[place];
-  const [cx, w] = FOCUS[place];
+  // Always fit the full height of the painting, so nobody loses their head on a short screen.
+  const w = Math.min(1250, 920 * aspect), cx = Math.max(w / 2, Math.min(1536 - w / 2, FOCUS[place]));
   const frame = (box: string, node: React.ReactNode) => (
     <svg viewBox={box} preserveAspectRatio={place === "kitchen" && !compact ? "xMinYMax slice" : "xMidYMax slice"} className="absolute inset-0 h-full w-full" role="img" aria-label={DESCRIBE[place]}>
       <Defs />
