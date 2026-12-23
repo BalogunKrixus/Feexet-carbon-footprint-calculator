@@ -5,18 +5,14 @@ import { animate, motion } from "framer-motion";
 import type { GreenPrintState, Result } from "@/store/state";
 import { promiseImpact, selectActions } from "@/engine/recommend";
 import { generateAndPrintReport } from "@/engine/report";
-import { FuelStock } from "@/components/world/scenes";
-import { Basket, C, Car, Bulb, Danfo, FAMILY, GenMid, GenSmall, House, JerryCan, LightDial, Mango, Person, Phone, Pot, Shirt, ShopBag, WeekPlates } from "@/components/world/art";
+import type { Cutout } from "@/components/world/sizes";
+import { ART as SRC } from "@/components/world/pieces";
+import { Pic } from "./Pic";
 import { formatKg, formatNaira } from "./format";
 import { ShareCard } from "./ShareCard";
 
-const FILL: Record<string, string> = { power: C.teal, transport: C.amber, cooking: C.coral, food: C.leaf, goods: "#7A4B9C", waste: C.steelDark };
-const ART: Record<string, { art: React.ReactNode; box: [number, number] }> = {
-  power: { art: <GenSmall />, box: [130, 100] }, transport: { art: <Car />, box: [310, 134] }, cooking: { art: <Pot />, box: [164, 80] },
-  food: { art: <Basket />, box: [144, 98] }, goods: { art: <ShopBag />, box: [110, 132] }, waste: { art: <WasteBag />, box: [110, 104] },
-};
-function WasteBag() { return <g><path d="M-44 0Q-56 -52 -14 -80H14Q56 -52 44 0Z" fill={C.ink} /><path d="M-14 -80L-24 -98H24L14 -80Z" fill={C.steelDark} /><path d="M-26 -20Q-30 -44 -12 -58" stroke="#fff" strokeOpacity={0.3} strokeWidth={6} fill="none" strokeLinecap="round" /></g>; }
-const Mini = ({ k }: { k: string }) => { const { art, box: [w, h] } = ART[k]; return <svg viewBox={`${-w / 2} ${-h} ${w} ${h + 6}`} aria-hidden="true">{art}</svg>; };
+const FILL: Record<string, string> = { power: "#05A7B4", transport: "#F2A93B", cooking: "#D9532F", food: "#2F8F55", goods: "#7A4B9C", waste: "#6C818C" };
+const PIC: Record<string, Cutout> = { power: "gen1", transport: "redcar", cooking: "pot", food: "basket", goods: "clothes", waste: "wastebag" };
 
 const BackLink = ({ onBack }: { onBack: () => void }) => <button type="button" className="gp-link gp-back" onClick={onBack}>Back</button>;
 
@@ -38,8 +34,8 @@ export function RevealPanel({ state, result, onNext }: { state: GreenPrintState;
     <div>
       <h2 tabIndex={-1} className="gp-score"><span>{state.profile.firstName}, your GreenPrint is</span><b aria-label={`${t}`}>{n.toFixed(1)}</b><span>tonnes of CO₂ a year</span></h2>
       <p className="gp-lead">{verdict(t, b)}</p>
-      <Road you={t} marks={[["Fair share", b.fairShare, C.leaf], [b.localLabel, b.localTypical, C.teal], ["World average", b.globalAverage, C.coral]]} />
-      <div className="gp-money"><svg viewBox="-60 -100 120 106" aria-hidden="true"><JerryCan /></svg><p><b>{formatNaira(energy)}</b> a year is your share of the fuel and electricity behind it. That’s about {formatNaira(energy / 12)} every month.</p></div>
+      <Road you={t} marks={[["Fair share", b.fairShare, "#2F8F55"], [b.localLabel, b.localTypical, "#05A7B4"], ["World average", b.globalAverage, "#D9532F"]]} />
+      <div className="gp-money"><Pic n="jerry" /><p><b>{formatNaira(energy)}</b> a year is your share of the fuel and electricity behind it. That’s about {formatNaira(energy / 12)} every month.</p></div>
       <button type="button" className="gp-btn gp-wide" onClick={onNext}>See where it comes from</button>
     </div>
   );
@@ -58,7 +54,7 @@ function Road({ you, marks }: { you: number; marks: [string, number, string][] }
         return <g key={label}><path d={`M${X(v)} 100V${low + 2}`} stroke={c} strokeWidth={4} /><circle cx={X(v)} cy={112} r={7} fill={c} stroke="#fff" strokeWidth={2.5} /><text x={X(v) + 8} y={low} fontSize={16} fontWeight={500} fill="currentColor">{label} {v.toFixed(1)}</text></g>;
       })}
       <motion.g initial={{ x: X(0) }} animate={{ x: X(you) }} transition={{ duration: 1.6, ease: [0.2, 0.7, 0.2, 1] }}>
-        <g transform="translate(0 110) scale(.42)"><Person look={FAMILY[1].look} walking /></g><text y={22} textAnchor={X(you) > 400 ? "end" : X(you) < 60 ? "start" : "middle"} fontSize={18} fontWeight={700} fill="currentColor">You {you.toFixed(1)}</text>
+        <image href={`${SRC}walker.webp`} x={-17} y={34} width={34} height={77} /><text y={22} textAnchor={X(you) > 400 ? "end" : X(you) < 60 ? "start" : "middle"} fontSize={18} fontWeight={700} fill="currentColor">You {you.toFixed(1)}</text>
       </motion.g>
     </svg>
   );
@@ -85,7 +81,7 @@ export function BreakdownPanel({ state, result, onNext, onBack }: { state: Green
         {result.perCategory.map((c, i) => (
           <li key={c.category}>
             <button type="button" aria-expanded={open === c.category} onClick={() => setOpen(open === c.category ? null : c.category)}>
-              <Mini k={c.category} />
+              <Pic n={PIC[c.category]} />
               <span className="gp-bar-body"><span className="gp-bar-head"><b>{c.label}</b><span>{formatKg(c.kgCo2PerYear)}</span></span>
                 <span className="gp-bar"><motion.i style={{ background: FILL[c.category] }} initial={{ width: 0 }} animate={{ width: `${Math.max(1.5, (c.kgCo2PerYear / top) * 100)}%` }} transition={{ duration: 0.8, delay: i * 0.07 }} /></span></span>
             </button>
@@ -99,10 +95,9 @@ export function BreakdownPanel({ state, result, onNext, onBack }: { state: Green
 }
 
 const EFFORT = { low: "Easy win", medium: "Some effort", high: "Big move" };
-const ACT: Record<string, { art: React.ReactNode; box: [number, number] }> = {
-  "small-inverter": { art: <House solar={3} />, box: [580, 260] }, "danfo-more": { art: <Danfo />, box: [360, 220] }, "switch-to-gas": { art: <FuelStock />, box: [100, 132] }, "firewood-gas": { art: <FuelStock />, box: [100, 132] },
-  "led-bulbs": { art: <Bulb />, box: [100, 124] }, "shift-grid-hours": { art: <LightDial hours={6} />, box: [140, 136] }, "gen-service": { art: <GenMid />, box: [200, 156] }, "buy-okrika": { art: <Shirt />, box: [150, 124] }, "repair-electronics": { art: <Phone />, box: [80, 124] },
-  "compost-organic": { art: <Mango />, box: [250, 256] }, "less-beef": { art: <WeekPlates n={2} />, box: [190, 124] }, "reduce-car-trips": { art: <Person look={FAMILY[1].look} walking />, box: [120, 180] }, "local-food": { art: <Basket />, box: [144, 98] },
+const ACT: Record<string, Cutout> = {
+  "small-inverter": "panels", "danfo-more": "danfo", "switch-to-gas": "cylinder", "firewood-gas": "cylinder", "compost-organic": "seedling", "less-beef": "beanplate", "reduce-car-trips": "walker",
+  "local-food": "basket", "led-bulbs": "bulb", "gen-service": "gen2", "shift-grid-hours": "lantern", "buy-okrika": "clothes", "repair-electronics": "phone",
 };
 
 export function ActionsPanel({ state, result, onToggle, onBack, onReset }: { state: GreenPrintState; result: Result; onToggle: (id: string) => void; onBack: () => void; onReset: () => void }) {
@@ -122,11 +117,11 @@ export function ActionsPanel({ state, result, onToggle, onBack, onReset }: { sta
       </div>
       <ul className="gp-acts">
         {actions.map((a) => {
-          const on = mine.includes(a), g = promiseImpact([a], result, hs), v = ACT[a.id] ?? ART[a.category], [w, h] = v.box;
+          const on = mine.includes(a), g = promiseImpact([a], result, hs), v = ACT[a.id] ?? PIC[a.category];
           return (
             <li key={a.id}>
               <button type="button" aria-pressed={on} data-on={on || undefined} onClick={() => onToggle(a.id)}>
-                <svg viewBox={`${-w / 2} ${-h} ${w} ${h + 6}`} aria-hidden="true">{v.art}</svg>
+                <Pic n={v} />
                 <span><b>{a.title}</b><small>{a.description}</small><em>{EFFORT[a.effort]}. Saves you {formatKg(g.kg)}{g.naira > 0 ? ` and ${formatNaira(g.naira)}` : ""} a year.</em></span>
                 <span className="gp-tick" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" /></svg></span>
               </button>

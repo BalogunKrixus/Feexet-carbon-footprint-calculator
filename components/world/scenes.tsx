@@ -1,226 +1,192 @@
 "use client";
 
-/** One scene per part of the day. Each reads the answers so far and redraws itself. */
+/**
+ * One painted scene per part of the day, in a 1536 x 1024 frame.
+ * Each reads the answers so far and places cut-outs into the painting.
+ */
 import { motion } from "framer-motion";
 import type { ReactNode } from "react";
 import type { GreenPrintState } from "@/store/state";
-import {
-  At, Bottle, Bus, C, Candle, Car, CharcoalStove, CoalSack, Danfo, Drum, ElectricCooker, FAMILY, Firewood, GasBurner, GasCylinder,
-  GenLarge, GenMid, GenSmall, Hen, House, JerryCan, Keke, KeroStove, Mango, Okada, Palm, Person, Pile, Plane, Pole, Pot, RoadSign, Smoke,
-  Supermarket, Suya, Table, Takeaway, Umbrella, WaterTank, WoodBundle, Yams, Basket,
-} from "./art";
+import { Air, ART, At, Cut, Glow, Smoke } from "./pieces";
+import type { Cutout } from "./sizes";
 
-type S = Pick<GreenPrintState, "profile" | "answers">;
+type S = Pick<GreenPrintState, "profile" | "answers"> & { small?: boolean };
+export const plate = (n: string, small?: boolean) => `${ART}${n}${small ? "-m" : ""}.webp`;
+
+export type Region = "lagos" | "north" | "hills" | "river";
+const NORTH = ["Kano", "Katsina", "Jigawa", "Kaduna", "Kebbi", "Sokoto", "Zamfara", "Borno", "Yobe", "Bauchi", "Gombe", "Adamawa"];
+const RIVER = ["Rivers", "Bayelsa", "Delta", "Akwa Ibom", "Edo", "Cross River", "Anambra", "Imo", "Abia", "Ebonyi", "Enugu"];
+export const regionOf = (s: string): Region => (NORTH.includes(s) ? "north" : RIVER.includes(s) ? "river" : !s || s === "Lagos" ? "lagos" : "hills");
+
+export function Plate({ n, small, x = 0, w = 1536 }: { n: string; small?: boolean; x?: number; w?: number }) {
+  return <image href={plate(n, small)} x={x} y={0} width={w} height={1024} preserveAspectRatio="none" />;
+}
 
 /** An object that arrives when an answer brings it in. */
-export function Enter({ children, from = "pop", delay = 0 }: { children: ReactNode; from?: "pop" | "left" | "right" | "drop"; delay?: number }) {
-  const start = { pop: { scale: 0, opacity: 0 }, left: { x: -900 }, right: { x: 900 }, drop: { y: -260, opacity: 0 } }[from];
-  return (
-    <motion.g initial={start} animate={{ x: 0, y: 0, scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: from === "pop" ? 260 : 60, damping: from === "pop" ? 18 : 15, delay }} style={{ originX: 0.5, originY: 1 }}>
-      {children}
-    </motion.g>
-  );
+export function Enter({ children, from = "pop", delay = 0 }: { children: ReactNode; from?: "pop" | "drive" | "settle"; delay?: number }) {
+  const start = { pop: { scale: 0.7, opacity: 0, y: 14 }, drive: { x: -1500, opacity: 1 }, settle: { y: -70, opacity: 0 } }[from];
+  const t = from === "drive" ? { duration: 1.5, ease: [0.12, 0.7, 0.2, 1] as const, delay } : { type: "spring" as const, stiffness: 210, damping: 19, delay };
+  return <motion.g initial={start} animate={{ x: 0, y: 0, scale: 1, opacity: 1 }} transition={t} style={{ originX: 0.5, originY: 1 }}>{children}</motion.g>;
 }
-const Ground = ({ fill, edge, y = 772 }: { fill: string; edge?: string; y?: number }) => (
-  <><path d={`M-80 ${y}Q400 ${y - 16} 820 ${y}T1680 ${y - 4}V1100H-80Z`} fill={fill} />{edge && <path d={`M-80 ${y}Q400 ${y - 16} 820 ${y}T1680 ${y - 4}v14Q1240 ${y + 14} 820 ${y + 16}T-80 ${y + 14}Z`} fill={edge} />}</>
-);
-const Tufts = ({ fill, list }: { fill: string; list: [number, number][] }) => <>{list.map(([x, y]) => <path key={x} transform={`translate(${x} ${y})`} d="M-16 0Q-14 -16 -20 -24Q-6 -18 -4 0Q-2 -22 4 -32Q8 -16 6 0Q12 -14 20 -20Q14 -8 16 0Z" fill={fill} />)}</>;
 
-/* ───── 6 am: the road into town ───── */
-export function WelcomeScene() {
+/* 6 am */
+export function WelcomeScene({ small }: S) {
   return (
     <g>
-      <Ground fill="#1C6B47" edge="#2F8F55" y={752} />
-      <At x={730} y={790} s={1.05}><Palm h={330} /></At><At x={1370} y={786} s={1.1}><Mango /></At>
-      <path d="M-80 790H1680V884H-80Z" fill="#2E3E4B" /><path d="M-80 790H1680v8H-80Z" fill="#E7D3AC" />
-      <path d="M-80 838H1680" stroke="#F5F8FA" strokeOpacity={0.75} strokeWidth={7} strokeDasharray="70 50" />
-      <path d="M-80 884H1680V1100H-80Z" fill={C.clay} />
-      <g className="gp-drive-b"><At y={828} s={0.72} flip><Keke spin /></At></g>
-      <g className="gp-drive-a"><At y={872} s={0.95}><Danfo spin /></At></g>
-      <At x={900} y={918} s={0.95}><Person look={FAMILY[0].look} load walking /></At>
-      <At x={1220} y={922} s={0.92}><Person look={FAMILY[1].look} wave /></At><At x={1290} y={922} s={0.6}><Person look={FAMILY[2].look} wave /></At>
-      <Tufts fill="#8E3F22" list={[[790, 918], [1080, 912], [1450, 926], [380, 920]]} />
+      <Plate n="sunrise" small={small} />
+      <At x={945} y={352}><Glow r={330} c="sun" flicker={false} o={0.55} /></At>
+      <g className="gp-birds" fill="none" stroke="#3B2A2A" strokeOpacity={0.6} strokeLinecap="round">{[[0, 0, 1], [46, -20, 0.8], [84, 12, 0.75], [128, -34, 0.6], [150, 4, 0.55]].map(([x, y, s]) => <g key={x} transform={`translate(${x} ${y}) scale(${s})`}><path className="gp-flap" d="M-17 -7Q-8 -12 0 0Q8 -12 17 -7" strokeWidth={3.4} /></g>)}</g>
+      <g className="gp-pass-a"><Cut n="danfo" h={250} /></g>
+      <g className="gp-pass-b"><Cut n="keke" h={200} /></g>
+      <image href={`${ART}walkers.webp`} width={1536} height={1024} />
+      <Air seed={3} />
     </g>
   );
 }
 
-/* ───── 7 am: your compound ───── */
-export function HomeScene({ profile }: S) {
-  const n = Math.min(profile.householdSize || 1, 7);
-  const spread = Math.min(84, 520 / n);
+/* 7 am */
+const FAMILY: [Cutout, number][] = [["mum", 360], ["dad", 376], ["girl", 280], ["boy", 316], ["grandma", 344], ["kid", 252], ["sister", 344]];
+const ORDER: Record<number, number[]> = { 1: [0], 2: [0, 1], 3: [0, 2, 1], 4: [0, 2, 3, 1], 5: [4, 0, 2, 3, 1], 6: [4, 0, 5, 2, 3, 1], 7: [4, 0, 5, 2, 3, 1, 6] };
+export function HomeScene({ profile, small }: S) {
+  const n = Math.min(profile.householdSize || 1, 7), order = ORDER[n], gap = Math.min(150, 760 / n);
   return (
     <g>
-      <Ground fill="#C9713F" edge="#DB8A55" />
-      <At x={1440} y={800}><Mango /></At><At x={650} y={796}><Palm h={300} /></At>
-      <At x={1060} y={806} s={1.06}><House /></At>
-      <path d="M560 838Q1060 812 1560 838L1700 1100H420Z" fill="#B7612F" opacity={0.45} />
-      {FAMILY.slice(0, n).map((p, i) => (
-        <At key={i} x={1060 + (i - (n - 1) / 2) * spread} y={886 + (i % 2) * 16} s={p.s * 0.92}><Enter><Person look={p.look} wave={i === n - 1} /></Enter></At>
-      ))}
-      <At x={760} y={910}><Hen /></At><At x={822} y={930} s={0.7} flip><Hen /></At>
+      <Plate n="home" small={small} />
+      {order.map((p, i) => <At key={p} x={950 + (i - (n - 1) / 2) * gap} y={910 + (i % 2 ? 20 : 0)}><Enter><Cut n={FAMILY[p][0]} h={FAMILY[p][1]} /></Enter></At>)}
+      <Air seed={5} />
     </g>
   );
 }
 
-/* ───── 8 am: the outdoor kitchen ───── */
-const STOVE = { "gas-lpg": GasBurner, kerosene: KeroStove, charcoal: CharcoalStove, firewood: Firewood, electric: ElectricCooker };
-const STOVE_TOP = { "gas-lpg": 46, kerosene: 80, charcoal: 92, firewood: 44, electric: 50 };
-const SMOKY = { "gas-lpg": 0, electric: 0, kerosene: 0.35, charcoal: 0.45, firewood: 0.75 };
+/* 8 am */
+type Fuel = NonNullable<GreenPrintState["answers"]["cooking"]>["mainFuel"];
+export const STOVE: Record<Fuel, Cutout> = { "gas-lpg": "gas", kerosene: "kero", charcoal: "charcoal", firewood: "firewood", electric: "electric" };
+export const STOCK: Record<Fuel, Cutout> = { "gas-lpg": "cylinder", kerosene: "jerry", charcoal: "coalsack", firewood: "wood", electric: "cylinder" };
+const SMOKY: Record<Fuel, number> = { "gas-lpg": 0, electric: 0, kerosene: 0.3, charcoal: 0.45, firewood: 0.8 };
+/** height of the stove, and where the pot sits on it */
+const SEAT: Record<Fuel, { h: number; x: number; y: number }> = { "gas-lpg": { h: 250, x: 76, y: -112 }, kerosene: { h: 190, x: 0, y: -166 }, charcoal: { h: 200, x: 0, y: -160 }, firewood: { h: 210, x: 0, y: -118 }, electric: { h: 125, x: -4, y: -100 } };
 const RESTOCK = { rarely: 1, monthly: 1, fortnightly: 2, weekly: 4 };
 
-export function FuelStock({ fuel }: { fuel?: string }) {
-  if (fuel === "kerosene") return <JerryCan color="#5AA7D6" />;
-  if (fuel === "charcoal") return <CoalSack />;
-  if (fuel === "firewood") return <WoodBundle />;
-  return <GasCylinder color={C.coral} />;
-}
-
-export function KitchenScene({ answers }: S) {
-  const c = answers.cooking, fuel = c?.mainFuel;
-  const Main = fuel && STOVE[fuel];
+export function KitchenScene({ answers, small }: S) {
+  const c = answers.cooking, fuel = c?.mainFuel, seat = fuel && SEAT[fuel];
   const smoky = Math.max(fuel ? SMOKY[fuel] : 0, ...(c?.secondaryFuels ?? []).map((f) => SMOKY[f] * 0.7));
-  const low = fuel === "firewood";
   return (
     <g>
-      <Ground fill="#A9542F" edge="#C06A3E" />
-      <At x={610} y={800}><Mango fruit={false} /></At><At x={1540} y={800}><Palm h={320} /></At>
-      {/* lean-to with a zinc roof */}
-      <path d="M770 800V470M1440 800V510" stroke={C.woodDark} strokeWidth={16} />
-      <path d="M786 800V500H1430V800Z" fill="#E9C48E" opacity={0.85} />
-      {[830, 930, 1330].map((x, i) => <g key={x}><path d={`M${x} 548v26`} stroke={C.ink} strokeWidth={4} /><path d={`M${x - 26} 574h52l-8 34h-36z`} fill={[C.coral, C.steelDark, C.teal][i]} /></g>)}
-      <path d="M810 548H1410" stroke={C.woodDark} strokeWidth={6} />
-      <path d="M730 474L1480 520 1490 496 740 440Z" fill={C.steelDark} /><path d="M740 440L1490 496 1470 462 760 412Z" fill={C.steel} />
-      {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${778 + i * 60} ${415 + i * 4.3}l-10 ${30 + i}`} stroke={C.steelDark} strokeWidth={5} />)}
-      {!low && <At x={1100} y={868}><Table w={330} h={110} /></At>}
-      <g transform={`translate(1100 ${low ? 880 : 758})`}>
-        {Main && fuel && <g key={fuel}><Enter from="drop"><Main />
-          <At x={fuel === "gas-lpg" ? 40 : 0} y={-STOVE_TOP[fuel] - (low ? 12 : 0)} s={low ? 1.25 : 1}>
-            <Pot />{[-24, 0, 24].map((x, i) => <path key={x} className="gp-steam" style={{ animationDelay: `${-i * 0.9}s` }} d={`M${x} -78q-10-14 0-28t0-28`} fill="none" stroke="#fff" strokeWidth={7} strokeLinecap="round" />)}
-          </At></Enter></g>}
-        {smoky > 0 && <At x={20} y={-200}><Smoke n={4} dark={smoky} s={1.5} /></At>}
-      </g>
-      <At x={900} y={888} s={1.08}><Person look={FAMILY[0].look} wave={!!fuel} /></At>
-      {(c?.secondaryFuels ?? []).slice(0, 3).map((f, i) => { const A = STOVE[f]; return <At key={f} x={1330 + i * 100} y={900 + (i % 2) * 24} s={0.72}><Enter><A /></Enter></At>; })}
-      {c?.refillFrequency && fuel !== "electric" && Array.from({ length: RESTOCK[c.refillFrequency] }, (_, i) => (
-        <At key={`${c.refillFrequency}${i}`} x={1015 + i * 72} y={918} s={0.62}><Enter delay={i * 0.12}><FuelStock fuel={fuel} /></Enter></At>
+      <Plate n="kitchen" small={small} x={-260} w={1796} />
+      {(c?.secondaryFuels ?? []).slice(0, 3).map((f, i) => <At key={f} x={1150 + i * 92} y={806 + i * 14}><Enter delay={i * 0.06}><Cut n={STOVE[f]} h={SEAT[f].h * 0.5} /></Enter></At>)}
+      {fuel && seat && (
+        <g key={fuel}><At x={935} y={930}>
+          {fuel !== "electric" && <At x={seat.x} y={-90}><Glow r={fuel === "firewood" || fuel === "charcoal" ? 330 : 170} c={fuel === "gas-lpg" ? "blue" : "fire"} o={fuel === "gas-lpg" ? 0.3 : 0.55} /></At>}
+          <Enter from="settle"><Cut n={STOVE[fuel]} h={seat.h} /><At x={seat.x} y={seat.y}><Cut n="pot" h={172} shadow={0} /></At></Enter>
+          {smoky > 0 && <At x={seat.x + 20} y={seat.y - 90}><Smoke n={8} dark={0.25 + smoky * 0.7} s={1.35} tint="warm" /></At>}
+          <At x={seat.x} y={seat.y - 155}><Smoke n={4} dark={0.5} s={0.85} tint="steam" /></At>
+        </At></g>
+      )}
+      {c?.refillFrequency && fuel && (fuel !== "electric" || !!c.secondaryFuels?.length) && Array.from({ length: RESTOCK[c.refillFrequency] }, (_, i) => (
+        <At key={`${c.refillFrequency}${i}`} x={1150 + (i % 2) * 112} y={940 + Math.floor(i / 2) * 44}><Enter delay={i * 0.1}><Cut n={STOCK[fuel === "electric" ? c.secondaryFuels[0] : fuel]} h={fuel === "firewood" ? 96 : 128} /></Enter></At>
       ))}
+      <Air seed={8} />
     </g>
   );
 }
 
-/* ───── noon: on the road ───── */
-export function RoadScene({ answers }: S) {
-  const t = answers.transport, m = t?.mainMode;
-  const moving = !!m;
+/* noon */
+const RIDE: Record<string, [Cutout, number]> = { "own-car": ["redcar", 258], "ride-hail": ["navycar", 250], "danfo-brt": ["danfo", 446], keke: ["keke", 380], okada: ["okada", 360], walk: ["walker", 410] };
+export function RoadScene({ answers, profile, small }: S) {
+  const t = answers.transport, m = t?.mainMode, region = regionOf(profile.state), wet = region === "lagos" || region === "river";
   const litres = t?.carFuelPerWeek ? { light: 1, moderate: 2, heavy: 3 }[t.carFuelPerWeek] : 0;
   const planes = t?.flightsPerYear ? { none: 0, "one-two": 1, several: 3 }[t.flightsPerYear] : 0;
   const trips = t?.interstateFrequency ? { never: 0, sometimes: 1, often: 2 }[t.interstateFrequency] : 0;
   return (
     <g>
-      {Array.from({ length: planes }, (_, i) => <At key={`p${planes}${i}`} x={870 + i * 220} y={330 + (i % 2) * 90} s={0.85 - i * 0.12}><Enter from="left" delay={i * 0.15}><g className="gp-bob"><path d="M-330 -28H-130" stroke="#fff" strokeOpacity={0.65} strokeWidth={9} strokeLinecap="round" /><Plane /></g></Enter></At>)}
-      <Ground fill="#4C9E5C" edge="#6DB955" y={752} />
-      <g className={moving ? "gp-scroll" : undefined}>
-        {[0, 1600].map((o) => <g key={o} transform={`translate(${o} 0)`}>
-          <At x={120} y={792}><Palm h={300} /></At><At x={470} y={786} s={0.9}><Mango /></At><At x={800} y={790}><Pole /></At><At x={1130} y={788} s={0.95}><Palm h={260} /></At><At x={1440} y={788}><Mango /></At>
-        </g>)}
-      </g>
-      <path d="M-80 800H1680V930H-80Z" fill="#3A4955" /><path d="M-80 800H1680v9H-80Z" fill="#E7D3AC" />
-      <path className={moving ? "gp-dash" : undefined} d="M-300 858H1900" stroke="#F5F8FA" strokeOpacity={0.8} strokeWidth={8} strokeDasharray="80 60" />
-      <path d="M-80 930H1680V1100H-80Z" fill={C.clay} /><path d="M-80 930H1680v10H-80Z" fill="#D88A57" />
-      {trips > 0 && <><At x={1300} y={802} s={0.8}><Enter><RoadSign /></Enter></At>{Array.from({ length: trips }, (_, i) => <At key={i} x={760 + i * 260} y={832} s={0.55}><Enter from="left" delay={0.1 + i * 0.2}><Bus /></Enter></At>)}</>}
-      {m && <g key={m}><At x={1080} y={914} s={m === "walk" ? 1.35 : 1.18}><Enter from="left">
-        {m === "own-car" && <Car spin />}{m === "ride-hail" && <Car spin body={C.navy} pin />}{m === "danfo-brt" && <Danfo spin />}{m === "keke" && <Keke spin />}{m === "okada" && <Okada spin />}{m === "walk" && <Person look={FAMILY[1].look} walking />}
-        {m === "own-car" && litres > 0 && <At x={-176} y={-34}><Smoke n={litres + 1} dark={0.25 + litres * 0.12} s={0.5 + litres * 0.12} /></At>}
-      </Enter></At></g>}
+      <Plate n={`road-${region}`} small={small} />
+      {Array.from({ length: planes }, (_, i) => <At key={`${planes}${i}`} x={700 + i * 210} y={210 + ((i * 97) % 150)}><Enter from="drive" delay={i * 0.25}><g className="gp-bob"><Cut n="plane" h={62 - i * 11} shadow={0} /></g></Enter></At>)}
+      {Array.from({ length: trips }, (_, i) => <At key={`b${i}`} x={620 + i * 560} y={wet && region === "lagos" ? 806 : 812}><Enter from="drive" delay={i * 0.35}><Cut n="bus" h={170} /></Enter></At>)}
+      {m && RIDE[m] && (
+        <g key={m}><At x={990} y={950}>
+          <Enter from="drive">
+            {m === "own-car" && litres > 0 && <At x={-330} y={-52}><Smoke n={litres + 3} dark={0.25 + litres * 0.17} s={0.6 + litres * 0.25} /></At>}
+            <g className={m === "walk" ? "gp-stroll" : "gp-idle"}><Cut n={RIDE[m][0]} h={RIDE[m][1]} wet={wet} /></g>
+          </Enter>
+        </At></g>
+      )}
+      <Air seed={11} />
     </g>
   );
 }
 
-/* ───── 4 pm: the market ───── */
-export function MarketScene({ answers }: S) {
-  const f = answers.food;
-  const meat = f?.redMeatFrequency, local = f?.foodOrigin !== "mostly-imported", shop = f?.foodOrigin === "mostly-imported" || f?.foodOrigin === "mixed";
-  const plates = f?.eatingOutFrequency ? { rarely: 1, sometimes: 2, often: 5 }[f.eatingOutFrequency] : 0;
+/* 4 pm */
+export function MarketScene({ answers, small }: S) {
+  const f = answers.food, meat = f?.redMeatFrequency, plates = f?.eatingOutFrequency ? { rarely: 0, sometimes: 2, often: 4 }[f.eatingOutFrequency] : 0;
   return (
     <g>
-      <Ground fill="#B4602F" edge="#CE7B45" />
-      {shop && <At x={1290} y={800} s={1.05}><Enter><Supermarket /></Enter></At>}
-      {!shop && [[1240, C.teal, C.paper], [1470, C.amber, C.coral]].map(([x, a, b]) => <At key={x} x={x as number} y={800} s={0.82}><Umbrella a={a as string} b={b as string} /><Table w={210} h={70} /></At>)}
-      {local && <g>
-        <At x={880} y={846} s={1.2}><Umbrella a={C.coral} b="#FBE3B5" /></At>
-        <At x={880} y={866}><Person look={FAMILY[4].look} /></At>
-        <At x={880} y={884}><Table w={360} h={92} /></At>
-        <At x={758} y={792}><Pile color={C.coral} n={4} r={12} /></At><At x={850} y={792}><Pile color={C.amber} n={3} r={13} /></At><At x={926} y={792}><Pile color={C.leaf} n={3} r={12} /></At><At x={1008} y={792} s={0.75}><Yams /></At>
-        <At x={770} y={918} s={0.8}><Basket /></At>
+      <Plate n="market" small={small} />
+      {meat && <At key={meat} x={820} y={930}><Enter from="settle">
+        {meat === "rarely" ? <Cut n="beanplate" h={120} /> : <><At y={-110}><Glow r={190} o={0.5} /></At><Cut n="suya" h={meat === "most-days" ? 250 : 190} /></>}
+      </Enter>{meat !== "rarely" && <At x={10} y={meat === "most-days" ? -210 : -160}><Smoke n={meat === "most-days" ? 7 : 4} dark={meat === "most-days" ? 0.6 : 0.35} s={1.5} tint="warm" /></At>}</At>}
+      {f?.foodOrigin && <g key={f.foodOrigin}>
+        {f.foodOrigin !== "mostly-imported" && <At x={1100} y={940}><Enter><Cut n="basket" h={170} /></Enter></At>}
+        {f.foodOrigin !== "mostly-local" && <At x={f.foodOrigin === "mixed" ? 1280 : 1110} y={934}><Enter delay={0.12}><Cut n="shopbag" h={186} /></Enter></At>}
       </g>}
-      {!local && <At x={860} y={880}><Enter><Person look={FAMILY[4].look} /></Enter></At>}
-      {(meat === "few-week" || meat === "most-days") && <g key={meat}><At x={1190} y={920} s={meat === "most-days" ? 1.1 : 0.85}><Enter><Suya /></Enter><At x={0} y={-150}><Smoke n={meat === "most-days" ? 5 : 3} dark={meat === "most-days" ? 0.55 : 0.3} s={1} /></At></At></g>}
-      {meat === "rarely" && <At x={1180} y={930} s={1.05}><Enter><Basket /></Enter></At>}
-      <At x={1390} y={930} s={0.98}><Person look={FAMILY[1].look} wave={!!f} /></At><At x={1470} y={940} s={0.68}><Person look={FAMILY[2].look} /></At>
-      {Array.from({ length: plates }, (_, i) => <At key={`${plates}${i}`} x={930 + (i % 3) * 78} y={930 - Math.floor(i / 3) * 46} s={0.62}><Enter delay={i * 0.08}><Takeaway /></Enter></At>)}
+      {Array.from({ length: plates }, (_, i) => <At key={`${plates}${i}`} x={650 + i * 205} y={996}><Enter delay={i * 0.08}><Cut n="takeaway" h={92} /></Enter></At>)}
+      <Air seed={14} />
     </g>
   );
 }
 
-/* ───── 8 pm: light has gone ───── */
-const GEN = { "small-petrol": GenSmall, "mid-petrol": GenMid, "large-diesel": GenLarge };
-const EXHAUST = { "small-petrol": [62, -50], "mid-petrol": [92, -64], "large-diesel": [106, -178] } as const;
+/* 8 pm */
+export const GEN: Record<string, { n: Cutout; h: number; x: number; y: number }> = { "small-petrol": { n: "gen1", h: 158, x: 74, y: -60 }, "mid-petrol": { n: "gen2", h: 218, x: 112, y: -84 }, "large-diesel": { n: "gen3", h: 292, x: 165, y: -290 } };
+const SOLAR: Record<number, [Cutout, number, number][]> = { 0: [], 25: [["panel1", 800, 404]], 50: [["panels", 760, 402]], 75: [["panels", 720, 408], ["panels", 985, 408], ["panels", 855, 330]] };
+export function Roof({ pct }: { pct: number }) {
+  return <g key={pct}>{(SOLAR[pct] ?? []).map(([n, x, y], i) => <At key={`${x}${y}`} x={x} y={y}><Enter from="settle" delay={i * 0.12}><Cut n={n} h={y < 350 ? 62 : 78} shadow={0} /></Enter></At>)}</g>;
+}
 function FuelCans({ band }: { band: string }) {
-  if (band === "a-few") return <Enter><Bottle /></Enter>;
-  if (band === "drum") return <Enter><Drum /></Enter>;
-  return <>{Array.from({ length: band === "two-cans" ? 4 : 2 }, (_, i) => <At key={`${band}${i}`} x={i * 58} y={(i % 2) * 14} s={0.8}><Enter delay={i * 0.1}><JerryCan /></Enter></At>)}</>;
+  if (band === "a-few") return <Enter><Cut n="bottle" h={92} night /></Enter>;
+  if (band === "drum") return <Enter><Cut n="drum" h={196} night /></Enter>;
+  return <>{Array.from({ length: band === "two-cans" ? 4 : 2 }, (_, i) => <At key={`${band}${i}`} x={i * 80 - 30} y={(i % 2) * 22}><Enter delay={i * 0.1}><Cut n="jerry" h={112} night /></Enter></At>)}</>;
 }
 
-export function PowerScene({ answers }: S) {
-  const p = answers.power, gen = p?.hasGenerator && p.generatorType !== "none" ? p.generatorType : null;
-  const Gen = gen ? GEN[gen as keyof typeof GEN] : null;
-  const ex = gen ? EXHAUST[gen as keyof typeof EXHAUST] : null;
-  const lit = (p?.gridHoursPerDay && p.gridHoursPerDay !== "almost-none") || !!gen || !!p?.hasSolarOrInverter;
-  const force = p?.generatorFuelPerWeek ? { "a-few": 2, "jerry-can": 3, "two-cans": 5, drum: 7 }[p.generatorFuelPerWeek] : 3;
+export function PowerScene({ answers, small }: S) {
+  const p = answers.power, gen = p?.hasGenerator ? GEN[p.generatorType] : undefined;
+  const lit = (!!p?.gridHoursPerDay && p.gridHoursPerDay !== "almost-none") || !!gen || !!p?.hasSolarOrInverter;
+  const force = p?.generatorFuelPerWeek ? { "a-few": 3, "jerry-can": 4, "two-cans": 6, drum: 8 }[p.generatorFuelPerWeek] : 4;
   return (
     <g>
-      <Ground fill="#0C2E40" edge="#164357" />
-      <At x={690} y={804}><Pole /></At><path d="M640 432Q980 540 1260 596M640 464Q980 572 1260 604M-80 380Q300 470 640 432" fill="none" stroke="#04141F" strokeWidth={4} />
-      {p?.gridHoursPerDay && p.gridHoursPerDay !== "almost-none" && <circle className="gp-spark" cx={730} cy={490} r={9} fill={C.lime} />}
-      {p?.hasBorehole && <At x={1500} y={806}><Enter from="drop"><WaterTank /></Enter></At>}
-      <At x={1130} y={812} s={1.04}><House night lit={lit} solar={p?.hasSolarOrInverter ? { 0: 0, 25: 1, 50: 2, 75: 4 }[p.solarCoveragePercent ?? 25] : 0} /></At>
-      {p && !lit && <At x={1130} y={880}><Enter><Candle /></Enter></At>}
-      <At x={1075} y={890} s={0.95}><Person look={FAMILY[0].look} /></At><At x={1210} y={892} s={0.62}><Person look={FAMILY[2].look} /></At>
-      {Gen && ex && <g key={gen}><At x={880} y={906} s={1.05}><Enter from="left"><g className="gp-rumble"><Gen /></g></Enter><At x={ex[0]} y={ex[1]}><Smoke n={force} dark={0.4 + force * 0.05} s={0.7 + force * 0.1} /></At></At></g>}
-      {gen && p?.generatorFuelPerWeek && <At x={1255} y={914}><FuelCans band={p.generatorFuelPerWeek} /></At>}
+      <Plate n="dark" small={small} />
+      <motion.g initial={false} animate={{ opacity: lit ? [0, 0.8, 0.1, 0.9, 0.35, 1] : 0 }} transition={{ duration: lit ? 0.9 : 0.25, times: lit ? [0, 0.12, 0.24, 0.42, 0.55, 1] : undefined }}><Plate n="lit" small={small} /></motion.g>
+      <g style={{ filter: "brightness(.62) saturate(.8)" }}><Roof pct={p?.hasSolarOrInverter ? p.solarCoveragePercent : 0} /></g>
+      {p?.hasBorehole && <At x={650} y={800}><Enter from="settle"><Cut n="tank" h={330} night /></Enter></At>}
+      {p && !gen && <At x={885} y={930}><Enter><At y={-52}><Glow r={210} o={0.7} /></At><Cut n="lantern" h={122} /></Enter></At>}
+      {gen && <g key={gen.n}><At x={760} y={935}><Enter from="settle"><g className="gp-idle"><Cut n={gen.n} h={gen.h} night /></g></Enter><At x={gen.x} y={gen.y}><Smoke n={force} dark={0.5 + force * 0.05} s={0.6 + force * 0.13} tint="night" /></At></At></g>}
+      <g opacity={lit ? 1 : 0.8}><At x={1010} y={902}><Cut n="mum" h={330} night /></At><At x={1120} y={914}><Cut n="girl" h={256} night /></At></g>
+      {gen && p?.generatorFuelPerWeek && <At x={1225} y={934}><FuelCans band={p.generatorFuelPerWeek} /></At>}
     </g>
   );
 }
 
-/* ───── Next morning: the street you described ───── */
-export function ResultScene({ profile, answers, promises }: S & { promises: string[] }) {
-  const p = answers.power, t = answers.transport, c = answers.cooking;
-  const has = (id: string) => promises.includes(id);
-  const gen = p?.hasGenerator && p.generatorType !== "none" ? p.generatorType : null;
-  const Gen = gen ? GEN[gen as keyof typeof GEN] : null, ex = gen ? EXHAUST[gen as keyof typeof EXHAUST] : null;
-  const genCuts = ["gen-hours-reduce", "gen-service", "shift-grid-hours", "small-inverter", "led-bulbs"].filter(has).length;
-  const puffs = Math.max(0, 5 - genCuts * 2);
-  const solar = Math.max(p?.hasSolarOrInverter ? { 0: 0, 25: 1, 50: 2, 75: 4 }[p.solarCoveragePercent] : 0, has("small-inverter") ? 3 : 0);
-  const n = Math.min(profile.householdSize || 1, 5);
-  const fuel = has("switch-to-gas") ? "gas-lpg" : c?.mainFuel;
-  const Stove = fuel ? STOVE[fuel] : null;
-  const mode = has("danfo-more") ? "danfo-brt" : t?.mainMode;
-  const trees: [number, number, number][] = [[1520, 806, 0.9], [610, 800, 0.8], [1440, 820, 0.55], [700, 820, 0.5], [1570, 850, 0.7], [560, 850, 0.7]];
-  const treeCount = Math.min(trees.length, 1 + promises.length);
+/* The next morning: the street you described, and what your promises do to it */
+export function ResultScene({ profile, answers, promises, small, still }: S & { promises: string[]; still?: boolean }) {
+  const p = answers.power, t = answers.transport, c = answers.cooking, has = (id: string) => promises.includes(id);
+  const gen = p?.hasGenerator ? GEN[p.generatorType] : undefined;
+  const cuts = ["gen-hours-reduce", "gen-service", "shift-grid-hours", "small-inverter", "led-bulbs"].filter(has).length, puffs = Math.max(0, 6 - cuts * 2);
+  const n = Math.min(profile.householdSize || 1, 4), fuel = has("switch-to-gas") ? "gas-lpg" : c?.mainFuel, mode = has("danfo-more") ? "danfo-brt" : t?.mainMode;
+  const green = Math.min(1, promises.length / 4) * 1250;
   return (
     <g>
-      <Ground fill={promises.length > 1 ? "#5DA657" : "#C08A4C"} edge={promises.length > 0 ? "#7CC062" : "#D3A266"} />
-      {trees.slice(0, treeCount).map(([x, y, s], i) => <At key={x} x={x} y={y} s={s}><Enter>{i === 1 ? <Palm h={330} /> : <Mango />}</Enter></At>)}
-      {p?.hasBorehole && <At x={1420} y={806} s={0.85}><WaterTank /></At>}
-      <At x={1060} y={808}><House solar={solar} lit={!!gen && !has("led-bulbs")} /></At>
-      {Stove && <g key={fuel}><At x={1405} y={860} s={0.68}><Enter><Stove /></Enter>{fuel && SMOKY[fuel] > 0 && <At y={-90}><Smoke n={3} dark={SMOKY[fuel]} s={0.9} /></At>}</At></g>}
-      {Gen && ex && <At x={725} y={866} s={0.8}><Gen />{puffs > 0 && <At x={ex[0]} y={ex[1]}><Smoke n={puffs} dark={0.5} s={0.9} /></At>}</At>}
-      {FAMILY.slice(0, n).map((f, i) => <At key={i} x={925 + (i - (n - 1) / 2) * 58} y={862 + (i % 2) * 8} s={f.s * 0.66}><Person look={f.look} wave={promises.length > 0} /></At>)}
-      <path d="M-80 884H1680V964H-80Z" fill="#3A4955" /><path d="M-80 884H1680v7H-80Z" fill="#E7D3AC" /><path d="M-80 924H1680" stroke="#fff" strokeOpacity={0.7} strokeWidth={6} strokeDasharray="60 46" /><path d="M-80 964H1680V1100H-80Z" fill="#B7713F" />
-      {mode && <g key={mode}><At x={mode === "walk" ? 1160 : 1210} y={948} s={mode === "walk" ? 0.9 : 0.74}><Enter from="left">
-        {mode === "own-car" && <Car />}{mode === "ride-hail" && <Car body={C.navy} pin />}{mode === "danfo-brt" && <Danfo />}{mode === "keke" && <Keke />}{mode === "okada" && <Okada />}{mode === "walk" && <Person look={FAMILY[1].look} walking />}
-      </Enter></At></g>}
-      {has("compost-organic") && <Tufts fill={C.leafDark} list={[[700, 878], [880, 874], [1230, 876], [1330, 872]]} />}
+      <defs>
+        <radialGradient id={still ? "gp-green-s" : "gp-green"}><stop offset=".72" stopColor="#fff" /><stop offset="1" stopColor="#000" /></radialGradient>
+        <mask id={still ? "gp-spread-s" : "gp-spread"} maskUnits="userSpaceOnUse" x={0} y={0} width={1536} height={1024}><motion.circle cx={860} cy={720} fill={`url(#${still ? "gp-green-s" : "gp-green"})`} initial={still ? false : { r: 0 }} animate={{ r: green }} transition={{ duration: still ? 0 : 1.6, ease: [0.3, 0, 0.2, 1] }} /></mask>
+      </defs>
+      <Plate n="home" small={small} />
+      <g mask={`url(#${still ? "gp-spread-s" : "gp-spread"})`}><Plate n="lush" small={small} /></g>
+      <Roof pct={Math.max(p?.hasSolarOrInverter ? p.solarCoveragePercent : 0, has("small-inverter") ? 50 : 0)} />
+      {p?.hasBorehole && <At x={645} y={798}><Cut n="tank" h={310} /></At>}
+      {gen && <At x={675} y={884}><Cut n={gen.n} h={gen.h * 0.72} />{puffs > 0 && <At x={gen.x * 0.72} y={gen.y * 0.72}><Smoke n={puffs} dark={0.3 + puffs * 0.08} s={0.6 + puffs * 0.14} /></At>}</At>}
+      {fuel && <g key={fuel}><At x={1290} y={860}><Enter><Cut n={STOVE[fuel]} h={SEAT[fuel].h * 0.58} /></Enter>{SMOKY[fuel] > 0 && <At y={-110}><Smoke n={4} dark={SMOKY[fuel] * 0.8} s={0.9} tint="warm" /></At>}</At></g>}
+      {ORDER[n].map((f, i) => <At key={f} x={905 + (i - (n - 1) / 2) * 92} y={856 + (i % 2) * 8}><Cut n={FAMILY[f][0]} h={FAMILY[f][1] * 0.62} /></At>)}
+      {mode && RIDE[mode] && <g key={mode}><At x={mode === "walk" ? 1150 : 1150} y={990}><Enter from="drive"><Cut n={RIDE[mode][0]} h={RIDE[mode][1] * (mode === "walk" ? 0.7 : 0.58)} /></Enter></At></g>}
+      {has("compost-organic") && [560, 660].map((x) => <At key={x} x={x} y={955}><Enter><Cut n="seedling" h={120} /></Enter></At>)}
+      {!still && <Air seed={20} />}
     </g>
   );
 }
