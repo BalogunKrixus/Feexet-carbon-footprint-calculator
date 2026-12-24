@@ -21,7 +21,8 @@ async function handle(req: Request, work: (db: Db, body: unknown) => Promise<Res
 /** Save or update what one person agreed to share. */
 export const PUT = (req: Request) => handle(req, async (db, body) => {
   const d = Share.safeParse(body);
-  if (!d.success) return no(400, "Those answers are not complete");
+  // The names of the fields only, never what was typed, so a lost answer can be traced.
+  if (!d.success) { console.warn("share refused", d.error.issues.map((i) => i.path.join(".")).slice(0, 8).join(", ")); return no(400, "Those answers are not complete"); }
   await saveResponse(db, d.data);
   return Response.json({ ok: true });
 });

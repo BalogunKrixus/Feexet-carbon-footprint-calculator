@@ -15,7 +15,7 @@ import { BuiltBy, Logo } from "@/components/Logo";
 import { Img, Stage, preload } from "@/components/guide/Stage";
 import { CHAPTERS, ENDING, hello, visibleSteps, type Beat, type Option, type Question, type Step } from "./flow";
 import { Consent } from "./Consent";
-import { useSharing, useVisit } from "./sync";
+import { needsAsking, useSharing, useVisit } from "./sync";
 import { CheckInPanel, isDue } from "./CheckIn";
 import { ActionsPanel } from "./Results";
 import { Compare, Finish, Good, Ideas, Means, PART, Parts, Reveal } from "./Ending";
@@ -37,7 +37,7 @@ export function Journey() {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const main = useRef<HTMLElement>(null);
 
-  useEffect(() => { Promise.resolve(useStore.persist?.rehydrate()).then(() => { const st = useStore.getState(); /* Saved results are worked out again, so a corrected factor reaches people who come back. */ if (st.result) st.setResult(calculate(st)); if (st.result && isDue(st)) st.setCurrentStep("checkin"); setReady(true); }); }, []);
+  useEffect(() => { Promise.resolve(useStore.persist?.rehydrate()).then(() => { const st = useStore.getState(); /* Saved results are worked out again, so a corrected factor reaches people who come back. */ if (st.result) st.setResult(calculate(st)); if (needsAsking(st)) st.setCurrentStep("consent"); else if (st.result && isDue(st)) st.setCurrentStep("checkin"); setReady(true); }); }, []);
 
   const steps = visibleSteps(s.answers).filter((x) => x.kind !== "good" || strengths(s).length > 0), at = Math.max(0, steps.findIndex((x) => x.id === s.currentStep)), step = steps[at];
   useVisit(ready, step);

@@ -17,18 +17,33 @@ export function payload(s: GreenPrintState): string | undefined {
   return JSON.stringify({ key: s.share.key, consent: CONSENT_VERSION, source: source(), about: s.share.about, contact: s.share.contact, profile: { firstName, state, householdSize, homeType }, answers: s.answers, promises: s.plan.addedActions, checkIn: s.plan.checkIn });
 }
 
-/** Keeps the shared copy up to date. If the network drops, it tries again the next time anything changes or the app is opened. */
+/** Someone who finished before sharing existed, or agreed to older wording, has never been asked. A no is an answer, so they are left alone. */
+export const needsAsking = (s: GreenPrintState) => !!s.result && s.share.consent !== "no" && !(s.share.consent === "yes" && s.share.version === CONSENT_VERSION);
+
+const RETRY = [3_000, 15_000, 60_000];
+/** Keeps the shared copy up to date. The first copy goes at once, even while the result is still being added up. Later changes wait a moment
+ * so several go together, and leaving the page sends whatever is waiting. A dropped network is tried again, then again when the app is next opened. */
 export function useSharing(ready: boolean, step: Step) {
-  const s = useStore(), settled = ready && step.place === "result" && step.kind !== "reading", body = settled ? payload(s) : undefined;
+  const s = useStore(), body = ready && step.place === "result" ? payload(s) : undefined;
   useEffect(() => {
     if (!body || read("localStorage", SENT) === body) return;
-    const t = setTimeout(async () => {
+    let timer: ReturnType<typeof setTimeout> | undefined, tries = 0, over = false, busy = false;
+    const send = async () => {
+      if (over || busy) return;
+      clearTimeout(timer); busy = true;
+      let again = true;
       try {
         const r = await fetch("/api/responses", { method: "PUT", body, keepalive: true, headers: { "Content-Type": "application/json" } });
-        if (r.ok) localStorage.setItem(SENT, body);
+        // Refused answers will be refused again. Anything else may work next time.
+        if (r.ok) { localStorage.setItem(SENT, body); again = false; } else if (r.status === 400 || r.status === 413) again = false;
       } catch { /* Offline. The answers are still on the device. */ }
-    }, 1200);
-    return () => clearTimeout(t);
+      busy = false;
+      if (!again) over = true; else if (!over && tries < RETRY.length) timer = setTimeout(send, RETRY[tries++]);
+    };
+    const leaving = () => { if (document.visibilityState === "hidden") void send(); };
+    timer = setTimeout(send, read("localStorage", SENT) ? 1200 : 0);
+    document.addEventListener("visibilitychange", leaving); window.addEventListener("online", send);
+    return () => { over = true; clearTimeout(timer); document.removeEventListener("visibilitychange", leaving); window.removeEventListener("online", send); };
   }, [body]);
 }
 
