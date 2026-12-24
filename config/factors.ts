@@ -1,110 +1,114 @@
+/**
+ * Every number the calculator uses, with where it comes from.
+ * Units are kg of CO2 equivalent: CO2, methane and nitrous oxide over 100 years.
+ */
 export const FACTORS = {
-  version: "1.0",
-  updatedAt: "2026-06-06",
+  version: "2.0",
+  updatedAt: "2026-12-24",
 
-  // Naira prices (update regularly as prices move)
-  prices: {
-    petrolPerLitre: 1050,    // NGN per litre, market rate mid-2026
-    dieselPerLitre: 1100,    // NGN per litre
-    lpgPerKg: 1400,          // NGN per kg
-    kerosenePerLitre: 900,   // NGN per litre
-    gridKwhNaira: 68,        // NGN per kWh (average tariff)
-  },
-
-  // Emission factors (kg CO2e per unit)
   emission: {
+    // Burning the fuel. IPCC 2006 Guidelines Vol. 2 (69.3 and 74.1 t CO2/TJ, 44.3 and 43.0 TJ/Gg) at typical densities, plus CH4 and N2O.
     petrolPerLitre: 2.31,
-    dieselPerLitre: 2.68,
-    gridKwhKgCo2: 0.43,      // Nigerian grid (IPCC / IEA adapted)
-    lpgPerKg: 3.0,           // LPG cooking
-    kerosenePerLitre: 2.52,
-    charcoalPerKg: 1.83,     // biomass (IPCC)
-    firewoodPerKg: 1.9,
-    electricCookingPerKwh: 0.43,
-    // Transport
-    carPetrolPerKm: 0.171,
-    ridehailPerKm: 0.130,    // slightly better utilisation
-    danfoPerKm: 0.055,       // shared
-    kekePerKm: 0.070,
-    okadaPerKm: 0.090,
-    // Flights (kg CO2e per km, incl radiative forcing)
-    domesticFlightPerKm: 0.255,
-    // Food
-    beefPerServing: 6.0,     // kg CO2e
-    chickenPerServing: 1.1,
-    localFoodFactor: 0.7,    // multiplier for local vs imported
-    importedFoodFactor: 1.3,
-    eatingOutFactor: 1.2,
-    // Goods
-    electronicsPerItem: 70,  // kg CO2e per device
-    newClothingPerItem: 15,
-    onlineOrderPerDelivery: 2.5,
-    // Waste
-    landfillPerKgWaste: 0.45,
-    burningPerKgWaste: 1.2,
-    recycledPerKgWaste: 0.1,
+    dieselPerLitre: 2.70,
+    /** 63.1 t/TJ x 47.3 TJ/Gg = 2.98, plus CH4 and N2O. */
+    lpgPerKg: 3.0,
+    /** 71.9 t/TJ x 43.8 TJ/Gg = 3.15 per kg, at 0.8 kg per litre. */
+    kerosenePerLitre: 2.53,
+
+    /**
+     * Wood regrows, so only the share cut faster than it grows back counts as CO2.
+     * For Nigeria that share is 39% (MoFuSS, CDM report on updated fNRB values, 2024).
+     * Methane and nitrous oxide always count.
+     * Wood: 112 t/TJ x 15.6 MJ/kg = 1.747 CO2; CH4 300 and N2O 4 kg/TJ (IPCC Table 2.5).
+     */
+    firewoodPerKg: 0.83, //  1.747 x 0.39 + 0.0156 x (0.300 x 27 + 0.004 x 273)
+    /** 4 kg of wood per kg of charcoal for the CO2 (CDM default), CH4 from the kiln (0.03 kg/kg) and the stove (200 kg/TJ x 29.5 MJ/kg). */
+    charcoalPerKg: 3.71, //  4 x 1.747 x 0.39 + 0.03 x 27 + 0.0295 x (0.200 x 27 + 0.001 x 273)
+
+    /** Climate Analytics gives 389 g per kWh generated; adding 15% lost in the wires gives 458 per kWh used at home. */
+    gridPerKwh: 0.46,
+
+    // Per person per kilometre. Fuel use and passengers are our assumptions for Nigerian roads, times 2.31 kg a litre.
+    /** 9 litres per 100 km, 1.4 passengers, 30% of distance driven empty between trips. */
+    ridehailPerKm: 0.193,
+    /** 15 litres per 100 km with 14 aboard. */
+    danfoPerKm: 0.025,
+    /** 3.3 litres per 100 km with 2.5 passengers. */
+    kekePerKm: 0.031,
+    /** 2.5 litres per 100 km with 1.2 passengers. */
+    okadaPerKm: 0.048,
+    /** Between a full coach (0.027, UK Government factors) and a seven-seat minibus (0.04). */
+    interstatePerKm: 0.035,
+    /** Economy class with the extra warming at altitude (UK Government factors 2023, short haul). */
+    flightPerKm: 0.183,
+
+    /** A 75 g portion at 40 kg per kg: mid-way between goat and lamb (about 24 to 40) and beef from beef herds (60 and up). Poore and Nemecek 2018. */
+    redMeatPerServing: 3.0,
+    /** Everything else on the plate for a year: rice, garri, yam, bread, beans, vegetables, oil, fish, eggs and chicken. Our estimate. */
+    otherFoodPerYear: 650,
+
+    /** Making and shipping one new garment, and one phone, TV or laptop on average. Published ranges are wide. */
+    newGarment: 10,
+    newDevice: 80,
+
+    /**
+     * Per kg of mixed household waste. IPCC landfill method: food-rich waste, methane rising with the depth of the dump,
+     * so a big city dumpsite gives off more than a shallow roadside heap.
+     */
+    wasteCollected: 1.0,
+    wasteDumped: 0.5,
+    wasteBurned: 0.4,
+    wasteSorted: 0.4,
   },
 
-  // Banded value midpoints
+  /** What each answer means as a quantity: mid-points of the range the person was shown. */
   bands: {
-    generatorFuelLitresPerWeek: {
-      "a-few": 5,
-      "jerry-can": 25,
-      "two-cans": 50,
-      "drum": 100,
-    },
-    gridHoursPerDay: {
-      "almost-none": 1,
-      "a-few": 3,
-      "half-day": 6,
-      "most-day": 10,
-    },
-    carFuelLitresPerWeek: {
-      "light": 10,
-      "moderate": 25,
-      "heavy": 50,
-    },
-    interstateTripFrequency: {
-      "never": 0,
-      "sometimes": 2,
-      "often": 6,
-    },
-    flightsPerYear: {
-      "none": 0,
-      "one-two": 1.5,
-      "several": 5,
-    },
-    cookingRefillFrequency: {
-      "rarely": 0.3,
-      "monthly": 1,
-      "fortnightly": 2,
-      "weekly": 4,
-    },
-    beefFrequency: {
-      "rarely": 12,       // ~once a month (12 servings/yr)
-      "few-week": 104,    // ~twice a week (104 servings/yr)
-      "most-days": 260,   // ~5 days a week (260 servings/yr)
-    },
-    electronicsPerYear: {
-      "none": 0,
-      "one-two": 1.5,
-      "several": 4,
-    },
-    onlineOrdersPerMonth: {
-      "none": 0,
-      "one-two": 1.5,
-      "weekly": 4,
-    },
+    gridHours: { "almost-none": 1, "a-few": 3.5, "half-day": 8, "most-day": 16 },
+    /** Average kW drawn while there is light, before any air conditioner. */
+    homeLoadKw: { room: 0.15, flat: 0.35, bungalow: 0.4, duplex: 0.6 },
+    coolingKw: { fans: 0, "one-ac": 0.45, "several-ac": 1.2 },
+    generatorLitresPerWeek: { "a-few": 5, "jerry-can": 25, "two-cans": 60, drum: 120 },
+    carLitresPerWeek: { light: 8, moderate: 25, heavy: 50 },
+    carPeople: { alone: 1, two: 2, full: 4 },
+    dailyKm: { short: 5, medium: 18, long: 45 },
+    travelDaysPerYear: 300,
+    interstateReturnTrips: { never: 1, sometimes: 18, often: 45 },
+    interstateReturnKm: 700,
+    returnFlights: { none: 0, "one-two": 1.5, several: 4 },
+    /** Return distance: Lagos to Abuja, Lagos to East Africa or nearer, Lagos to London or Dubai. */
+    returnFlightKm: { nigeria: 1100, africa: 4000, beyond: 10500 },
+    refillsPerYear: { rarely: 4, monthly: 12, fortnightly: 26, weekly: 52 },
+    redMeatServings: { rarely: 12, "few-week": 156, "most-days": 300 },
+    /** Food miles are a small part of food emissions, so buying local changes this only slightly. */
+    foodOrigin: { "mostly-local": 0.97, mixed: 1, "mostly-imported": 1.1 },
+    eatingOut: { rarely: 1, sometimes: 1.05, often: 1.12 },
+    clothesPerYear: 10,
+    shareBoughtNew: { "mostly-new": 0.9, mix: 0.5, "mostly-secondhand": 0.15 },
+    devicesPerYear: { none: 0, "one-two": 1.5, several: 4 },
+    /** 0.46 kg a day, the World Bank's average for Sub-Saharan Africa. */
+    wasteKgPerYear: 168,
   },
 
-  // Benchmarks (tonnes CO2e per person per year)
+  cooking: {
+    /** Size of one refill, in kg (litres for kerosene). */
+    refill: {
+      "gas-lpg": { small: 6, medium: 12.5, large: 25 },
+      kerosene: { small: 3, medium: 5, large: 15 },
+      charcoal: { small: 5, medium: 15, large: 35 },
+      firewood: { small: 15, medium: 35, large: 70 },
+    },
+    /** A year of all a household's cooking on one fuel, giving the same useful heat as the 96 kg of gas an average household buys (NBS energy survey 2024). */
+    fullYear: { "gas-lpg": 96, kerosene: 158, charcoal: 340, firewood: 1070, electric: 925 },
+    /** How much of the cooking a second fuel does. */
+    secondShare: 0.25,
+  },
+
   benchmarks: {
-    lagosTypical: 2.8,
-    abujaTypical: 3.2,
-    nigeriaAverage: 0.6,    // national average incl. rural
-    globalAverage: 4.5,
-    fairShare: 2.3,         // 1.5°C compatible
+    /** All greenhouse gases divided by population, 2024. Our World in Data. */
+    nigeria: 1.7,
+    /** Average lifestyle footprint. Hot or Cool Institute, 1.5-Degree Lifestyles. */
+    world: 4.6,
+    /** Lifestyle target for 2030 that keeps warming to 1.5 degrees. Same report. */
+    target2030: 2.5,
   },
-};
-
-export type FactorConfig = typeof FACTORS;
+} as const;

@@ -4,20 +4,20 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toBlob } from "html-to-image";
 import { World } from "@/components/world/World";
-import type { Action } from "@/content/actions";
+import type { Advice } from "@/engine/recommend";
 import type { GreenPrintState, Result } from "@/store/state";
 
 export const SITE = "carbon-calculator.feexet.com";
 
-/** A picture of the person's own compound, sized for WhatsApp. */
-export function ShareCard({ state, result, promises, after, onClose }: { state: GreenPrintState; result: Result; promises: Action[]; after: number; onClose: () => void }) {
+/** A picture of the person's own home, sized for WhatsApp. */
+export function ShareCard({ state, result, promises, after, onClose }: { state: GreenPrintState; result: Result; promises: Advice[]; after: number; onClose: () => void }) {
   const box = useRef<HTMLDialogElement>(null), card = useRef<HTMLDivElement>(null);
   const [msg, setMsg] = useState("");
   useEffect(() => { const d = box.current; d?.showModal(); return () => d?.close(); }, []);
 
   const text = promises.length
-    ? `My carbon footprint is ${result.totalTonnesCo2PerYear} tonnes a year. I’m bringing it down to ${after.toFixed(1)} by:\n${promises.map((p) => `- ${p.title}`).join("\n")}\n\nWhat does your day leave behind? https://${SITE}`
-    : `My carbon footprint is ${result.totalTonnesCo2PerYear} tonnes a year. What does your day leave behind? https://${SITE}`;
+    ? `My carbon footprint is ${result.tonnes.toFixed(1)} tonnes a year. I’m bringing it down to ${after.toFixed(1)} by:\n${promises.map((p) => `- ${p.title}`).join("\n")}\n\nWhat does your day leave behind? https://${SITE}`
+    : `My carbon footprint is ${result.tonnes.toFixed(1)} tonnes a year. What does your day leave behind? https://${SITE}`;
 
   const sharePicture = async () => {
     setMsg("Making your picture");
@@ -41,8 +41,8 @@ export function ShareCard({ state, result, promises, after, onClose }: { state: 
       <div ref={card} className="gp-card">
         <div className="gp-card-world"><World place="result" state={state} promises={promises.map((p) => p.id)} haze={Math.min(0.6, after / 6)} compact still /></div>
         <div className="gp-card-text">
-          <p>{state.profile.firstName}’s compound{state.profile.state ? `, ${state.profile.state}` : ""}</p>
-          <b>{promises.length ? `${result.totalTonnesCo2PerYear.toFixed(1)} to ${after.toFixed(1)}` : result.totalTonnesCo2PerYear.toFixed(1)}</b>
+          <p>{state.profile.firstName}’s GreenPrint{state.profile.state ? `, ${state.profile.state}` : ""}</p>
+          <b>{promises.length ? `${result.tonnes.toFixed(1)} to ${after.toFixed(1)}` : result.tonnes.toFixed(1)}</b>
           <p>tonnes of CO₂ a year{promises.length ? `, with ${promises.length} ${promises.length === 1 ? "promise" : "promises"}` : ""}</p>
           <small>What does your day leave behind?<br />{SITE}</small>
         </div>

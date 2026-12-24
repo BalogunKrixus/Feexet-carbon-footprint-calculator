@@ -8,19 +8,26 @@ export interface PowerAnswers {
   hasSolarOrInverter: boolean;
   solarCoveragePercent: 0 | 25 | 50 | 75;
   hasBorehole: boolean;
+  cooling: "fans" | "one-ac" | "several-ac";
 }
 
 export interface TransportAnswers {
   mainMode: "own-car" | "ride-hail" | "danfo-brt" | "keke" | "okada" | "walk";
   carFuelPerWeek: "light" | "moderate" | "heavy" | null;
+  /** How many people the car usually carries. Only asked of drivers. */
+  carShare?: "alone" | "two" | "full";
+  /** Total distance on a normal day. Only asked of people who ride. */
+  dailyDistance?: "short" | "medium" | "long";
   interstateFrequency: "never" | "sometimes" | "often";
   flightsPerYear: "none" | "one-two" | "several";
+  flightDestination?: "nigeria" | "africa" | "beyond";
 }
 
 export interface CookingAnswers {
   mainFuel: "gas-lpg" | "kerosene" | "charcoal" | "firewood" | "electric";
   secondaryFuels: Array<"gas-lpg" | "kerosene" | "charcoal" | "firewood" | "electric">;
   refillFrequency: "rarely" | "monthly" | "fortnightly" | "weekly";
+  refillSize: "small" | "medium" | "large";
 }
 
 export interface FoodAnswers {
@@ -32,41 +39,26 @@ export interface FoodAnswers {
 export interface GoodsAnswers {
   electronicsPerYear: "none" | "one-two" | "several";
   clothingSource: "mostly-new" | "mix" | "mostly-secondhand";
-  onlineOrdersPerMonth: "none" | "one-two" | "weekly";
 }
 
 export interface WasteAnswers {
-  disposalMethod: "collected" | "dumped" | "burned" | "mixed";
-  recyclingHabit: "never" | "sometimes" | "often";
-  wasteTypes: Array<"plastic-bottles" | "pure-water-sachets" | "tins-cans" | "glass" | "food-organic" | "paper-cardboard" | "fabric" | "tyres">;
+  disposalMethod: "collected" | "dumped" | "burned" | "sorted";
 }
 
-export interface CategoryResult {
-  category: string;
-  label: string;
-  kgCo2PerYear: number;
-  nairaPerYear: number;
-  sharePercent: number;
-  color: string;
-}
+export type HomeType = "room" | "flat" | "bungalow" | "duplex";
+export type CategoryId = "power" | "transport" | "cooking" | "food" | "goods" | "waste";
 
-export interface BenchmarkSet {
-  localTypical: number;
-  nigeriaAverage: number;
-  globalAverage: number;
-  fairShare: number;
-  localLabel: string;
-}
+/** One source of emissions for one person for one year, small enough to explain and to act on. */
+export interface Line { id: string; category: CategoryId; label: string; kg: number }
+
+export interface CategoryResult { category: CategoryId; label: string; kg: number; share: number }
 
 export interface Result {
-  totalKgCo2PerYear: number;
-  totalTonnesCo2PerYear: number;
-  totalNairaPerYear: number;
-  perCategory: CategoryResult[];
-  dominantDriver: string;
-  dominantDriverLabel: string;
-  secondaryDriver: string;
-  benchmarks: BenchmarkSet;
+  kg: number;
+  tonnes: number;
+  /** Largest first. */
+  categories: CategoryResult[];
+  lines: Line[];
 }
 
 export interface GreenPrintState {
@@ -77,6 +69,7 @@ export interface GreenPrintState {
     state: string;
     city: string;
     householdSize: number;
+    homeType?: HomeType;
   };
   answers: {
     power?: PowerAnswers;
@@ -89,13 +82,12 @@ export interface GreenPrintState {
   result?: Result;
   plan: {
     addedActions: string[];
-    seenUpcycling: string[];
   };
   rotationSeed: number;
 }
 
 export const defaultState: GreenPrintState = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   currentStep: "welcome",
   profile: {
     firstName: "",
@@ -107,7 +99,6 @@ export const defaultState: GreenPrintState = {
   result: undefined,
   plan: {
     addedActions: [],
-    seenUpcycling: [],
   },
   rotationSeed: Math.floor(Math.random() * 10000),
 };

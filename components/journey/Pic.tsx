@@ -22,3 +22,18 @@ export function LightDial({ hours }: { hours: number }) {
     </span>
   );
 }
+
+/** Distance as a stretch of road, with the vehicle further along for longer trips. */
+export function RoadDial({ km, plane }: { km: number; plane?: boolean }) {
+  const t = Math.min(1, km / 45), x = 14 + t * 72;
+  return (
+    <span className="gp-dial gp-dial-road">
+      <svg viewBox="0 0 100 64" aria-hidden="true">
+        {plane ? <path d={`M8 54Q${(8 + x) / 2} ${50 - t * 52} ${x} ${40 - t * 14}`} fill="none" stroke="#05A7B4" strokeWidth={4} strokeLinecap="round" strokeDasharray="1 8" />
+          : <><path d="M6 50H94" stroke="#C6D5DD" strokeWidth={11} strokeLinecap="round" /><path d={`M6 50H${x}`} stroke="#3A4955" strokeWidth={11} strokeLinecap="round" /><path d={`M10 50H${Math.max(11, x - 3)}`} stroke="#fff" strokeOpacity={0.7} strokeWidth={1.8} strokeDasharray="6 5" /></>}
+        <circle cx={8} cy={plane ? 54 : 50} r={5} fill="#F2A93B" />
+        <image href={`${ART}${plane ? "plane" : "i-danfo"}.webp`} x={x - 16} y={plane ? 20 - t * 14 : 16} width={32} height={32} />
+      </svg>
+    </span>
+  );
+}

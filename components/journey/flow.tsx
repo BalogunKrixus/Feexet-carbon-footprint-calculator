@@ -5,16 +5,17 @@ import type { ReactNode } from "react";
 import type { GreenPrintState } from "@/store/state";
 import type { Place } from "@/components/world/World";
 import { STOCK, STOVE } from "@/components/world/scenes";
-import { householdTotals } from "@/engine/calculate";
-import { formatKg, formatNaira } from "./format";
-import { LightDial, Pic } from "./Pic";
+import { categoryKg, topSource } from "@/engine/calculate";
+import { formatKg } from "./format";
+import { LightDial, Pic, RoadDial } from "./Pic";
 
 type Answers = GreenPrintState["answers"];
-export type Category = "cooking" | "transport" | "food" | "power";
-export interface Option { value: string; label: string; note?: string; art: ReactNode; patch: Record<string, unknown> }
+export type Category = "cooking" | "transport" | "food" | "power" | "goods" | "waste" | "profile";
+export interface Option { value: string; label: string; note?: string; /** Left out where there is no picture yet. The tile then shows words only. */
+  art?: ReactNode; patch: Record<string, unknown> }
 export interface Question {
   kind: "question"; id: string; place: Place; title: string; hint?: string; category: Category;
-  options: (a: Answers) => Option[]; selected: (a: Answers) => string | string[] | undefined; multi?: boolean; when?: (a: Answers) => boolean;
+  options: (a: Answers) => Option[]; selected: (a: Answers, s: GreenPrintState) => string | string[] | undefined; multi?: boolean; when?: (a: Answers) => boolean;
 }
 export interface Beat { kind: "beat"; id: string; place: Place; next: string; big: (s: GreenPrintState) => string; unit: string; text: (s: GreenPrintState) => string; }
 export interface Special { kind: "welcome" | "map" | "home" | "reading" | "reveal" | "breakdown" | "actions"; id: string; place: Place }
@@ -27,17 +28,24 @@ export const CHAPTERS: { place: Place; label: string; time: string }[] = [
 
 const hasGen = (a: Answers) => !!a.power?.hasGenerator;
 
+/** The main fuel, if it is one you buy and store. */
+const stocked = (a: Answers) => { const f = a.cooking?.mainFuel; return f && f !== "electric" ? f : undefined; };
+
 const FUELS: { value: keyof typeof STOVE; label: string; art: ReactNode }[] = ([
   ["gas-lpg", "Gas cylinder"], ["kerosene", "Kerosene stove"], ["charcoal", "Charcoal"], ["firewood", "Firewood"], ["electric", "Electric cooker"],
 ] as const).map(([value, label]) => ({ value, label, art: <Pic n={STOVE[value]} /> }));
 
 const q = (x: Omit<Question, "kind">): Question => ({ kind: "question", ...x });
-const cost = (n: number) => (n > 0 ? ` and about ${formatNaira(n)} of your money` : "");
 
 export const STEPS: Step[] = [
   { kind: "welcome", id: "welcome", place: "welcome" },
   { kind: "map", id: "map", place: "map" },
   { kind: "home", id: "home", place: "home" },
+  q({
+    id: "home-type", place: "home", category: "profile", title: "What kind of place do you live in?",
+    options: () => ([["flat", "A flat", "In a block or estate"], ["room", "Room or self-contain", "In a shared building"], ["bungalow", "A bungalow", "On its own plot"], ["duplex", "A duplex", "Detached, semi or terrace"]] as const).map(([value, label, note]) => ({ value, label, note, patch: { homeType: value } })),
+    selected: (_, s) => s.profile.homeType,
+  }),
 
   q({
     id: "cook-main", place: "kitchen", category: "cooking", title: "What’s under the pot most days?",
@@ -48,10 +56,10 @@ export const STEPS: Step[] = [
     options: (a) => FUELS.filter((f) => f.value !== a.cooking?.mainFuel).map((f) => ({ ...f, patch: {} })), selected: (a) => a.cooking?.secondaryFuels ?? [],
   }),
   q({
-    id: "cook-refill", place: "kitchen", category: "cooking", title: "How often do you refill or restock?",
-    when: (a) => a.cooking?.mainFuel !== "electric" || !!a.cooking?.secondaryFuels?.length,
+    id: "cook-refill", place: "kitchen", category: "cooking", title: "How often do you buy more?",
+    when: (a) => !!stocked(a),
     options: (a) => {
-      const c = a.cooking, n = STOCK[(c?.mainFuel === "electric" ? c.secondaryFuels[0] : c?.mainFuel) ?? "gas-lpg"];
+      const n = STOCK[stocked(a) ?? "gas-lpg"];
       return [
         { value: "rarely", label: "Every few months", art: <Pic n={n} faint />, patch: { refillFrequency: "rarely" } },
         { value: "monthly", label: "Once a month", art: <Pic n={n} />, patch: { refillFrequency: "monthly" } },
@@ -60,13 +68,24 @@ export const STEPS: Step[] = [
       ];
     }, selected: (a) => a.cooking?.refillFrequency,
   }),
+  q({
+    id: "cook-size", place: "kitchen", category: "cooking", title: "How much do you buy each time?", when: (a) => !!stocked(a),
+    options: (a) => {
+      const f = stocked(a) ?? "gas-lpg", n = STOCK[f];
+      const names = { "gas-lpg": ["5 or 6 kg", "12.5 kg", "25 kg or more"], kerosene: ["A few litres", "About 5 litres", "10 litres or more"], charcoal: ["A small nylon", "Half a bag", "A full bag"], firewood: ["A small bundle", "A big bundle", "A cart load"] }[f];
+      return (["small", "medium", "large"] as const).map((value, i) => ({ value, label: names[i], art: <Pic n={n} scale={[0.62, 0.82, 1][i]} />, patch: { refillSize: value } }));
+    }, selected: (a) => a.cooking?.refillSize,
+  }),
   {
-    kind: "beat", id: "beat-cooking", place: "kitchen", next: "Get on the road", unit: "of CO₂ a year from your kitchen",
-    big: (s) => formatKg(householdTotals(s.answers, s.profile.householdSize).cooking.kg),
+    kind: "beat", id: "beat-cooking", place: "kitchen", next: "Get on the road", unit: "of CO₂ a year is your part of the kitchen",
+    big: (s) => formatKg(categoryKg(s, "cooking")),
     text: (s) => {
-      const f = s.answers.cooking?.mainFuel, n = householdTotals(s.answers, s.profile.householdSize).cooking.naira;
-      const smoky = f === "charcoal" || f === "firewood";
-      return smoky ? `That smoke doesn’t only go up. It fills the kitchen, and whoever is cooking breathes it in. Fuel takes about ${formatNaira(n)} a year.` : `Keeping your household fed takes about ${formatNaira(n)} of cooking fuel a year.`;
+      const f = s.answers.cooking?.mainFuel, also = s.answers.cooking?.secondaryFuels ?? [];
+      if (f === "charcoal") return "A bag of charcoal took about four bags’ weight of wood to make. The smoke fills the kitchen too, and whoever cooks breathes it in.";
+      if (f === "firewood") return "The forest regrows some of it, but not all. The smoke stays closest to whoever is cooking, so we’ll suggest ways to clear it.";
+      if (f === "kerosene") return "Kerosene is heavy on fumes for the heat it gives. There are cleaner ways to the same pot of soup.";
+      if (f === "electric") return "No flame and no fumes at home. What’s left comes from how the power is made.";
+      return also.includes("charcoal") || also.includes("firewood") ? "Gas keeps your everyday cooking clean. The extra pots on charcoal or wood are what add to this." : "Gas is one of the cleaner ways to cook at home. Small habits can still stretch every cylinder.";
     },
   },
 
@@ -90,6 +109,22 @@ export const STEPS: Step[] = [
     ], selected: (a) => a.transport?.carFuelPerWeek ?? undefined,
   }),
   q({
+    id: "car-share", place: "road", category: "transport", title: "Who’s usually in the car with you?", when: (a) => a.transport?.mainMode === "own-car",
+    options: () => [
+      { value: "alone", label: "Just me", patch: { carShare: "alone" } },
+      { value: "two", label: "One other person", patch: { carShare: "two" } },
+      { value: "full", label: "The car is full", patch: { carShare: "full" } },
+    ], selected: (a) => a.transport?.carShare,
+  }),
+  q({
+    id: "distance", place: "road", category: "transport", title: "How far do you go on a normal day?", hint: "There and back.", when: (a) => !!a.transport?.mainMode && !["own-car", "walk"].includes(a.transport.mainMode),
+    options: () => [
+      { value: "short", label: "Around the area", note: "Under 10 km", art: <RoadDial km={5} />, patch: { dailyDistance: "short" } },
+      { value: "medium", label: "Across town", note: "10 to 30 km", art: <RoadDial km={18} />, patch: { dailyDistance: "medium" } },
+      { value: "long", label: "Far, like Ikorodu to VI", note: "Over 30 km", art: <RoadDial km={45} />, patch: { dailyDistance: "long" } },
+    ], selected: (a) => a.transport?.dailyDistance,
+  }),
+  q({
     id: "interstate", place: "road", category: "transport", title: "How often do you travel to another state by road?",
     options: () => [
       { value: "never", label: "Rarely or never", art: <Pic n="bus" faint />, patch: { interstateFrequency: "never" } },
@@ -98,22 +133,32 @@ export const STEPS: Step[] = [
     ], selected: (a) => a.transport?.interstateFrequency,
   }),
   q({
-    id: "flights", place: "road", category: "transport", title: "Any flights in the last year?",
+    id: "flights", place: "road", category: "transport", title: "How many return flights in the last year?",
     options: () => [
-      { value: "none", label: "None", art: <Pic n="plane" faint />, patch: { flightsPerYear: "none" } },
+      { value: "none", label: "None", art: <Pic n="plane" faint />, patch: { flightsPerYear: "none", flightDestination: undefined } },
       { value: "one-two", label: "One or two", art: <Pic n="plane" />, patch: { flightsPerYear: "one-two" } },
       { value: "several", label: "Three or more", art: <Pic n={["plane", "plane", "plane"]} />, patch: { flightsPerYear: "several" } },
     ], selected: (a) => a.transport?.flightsPerYear,
   }),
+  q({
+    id: "flight-where", place: "road", category: "transport", title: "Where did you mostly fly?", when: (a) => !!a.transport?.flightsPerYear && a.transport.flightsPerYear !== "none",
+    options: () => [
+      { value: "nigeria", label: "Within Nigeria", art: <RoadDial km={12} plane />, patch: { flightDestination: "nigeria" } },
+      { value: "africa", label: "Within Africa", art: <RoadDial km={26} plane />, patch: { flightDestination: "africa" } },
+      { value: "beyond", label: "Further", note: "Europe, Asia, America", art: <RoadDial km={45} plane />, patch: { flightDestination: "beyond" } },
+    ], selected: (a) => a.transport?.flightDestination,
+  }),
   {
-    kind: "beat", id: "beat-transport", place: "road", next: "Go to the market", unit: "of CO₂ a year from moving around",
-    big: (s) => formatKg(householdTotals(s.answers, s.profile.householdSize).transport.kg),
+    kind: "beat", id: "beat-transport", place: "road", next: "Go to the market", unit: "of CO₂ a year from how you move",
+    big: (s) => formatKg(categoryKg(s, "transport")),
     text: (s) => {
-      const t = householdTotals(s.answers, s.profile.householdSize).transport, m = s.answers.transport?.mainMode;
-      if (m === "own-car") return `Every litre of petrol you burn becomes about 2.3 kg of CO₂${t.naira ? `. At today’s pump price, your car takes about ${formatNaira(t.naira)} a year` : ""}.`;
-      if (m === "danfo-brt") return "Sharing the ride works. Each kilometre in a danfo puts out about a third of what a private car does.";
+      const t = s.answers.transport, m = t?.mainMode;
+      if (topSource(s, "transport") === "flights") return t?.flightDestination === "beyond" ? "The biggest part of this is in the air. One long return flight can outweigh months of daily trips." : "The biggest part of this is in the air. Your daily trips are the smaller part.";
+      if (m === "own-car") return t?.carShare === "alone" ? "Every litre of petrol becomes about 2.3 kg of CO₂, and you carry all of it when you drive alone." : "Every litre of petrol becomes about 2.3 kg of CO₂. Sharing the car means you each carry less of it.";
+      if (m === "danfo-brt") return "Sharing the ride works. In a full danfo, your part of each kilometre is a small fraction of what a private car puts out.";
       if (m === "walk") return "Your daily movement is as clean as it gets. Anything here comes from longer trips.";
-      return "Keke, okada and shared rides all put out less per kilometre than driving alone in your own car.";
+      if (m === "ride-hail") return "This counts your trips and the empty drive to come and get you.";
+      return "You cover the distance on very little fuel. Keke and okada put out far less per person than a car.";
     },
   },
 
@@ -141,10 +186,29 @@ export const STEPS: Step[] = [
       { value: "often", label: "Most days", art: <Pic n={["takeaway", "takeaway", "takeaway"]} />, patch: { eatingOutFrequency: "often" } },
     ], selected: (a) => a.food?.eatingOutFrequency,
   }),
+  q({
+    id: "clothes", place: "market", category: "goods", title: "Where do your clothes come from?",
+    options: () => [
+      { value: "mostly-secondhand", label: "Mostly okrika or passed down", art: <Pic n="clothes" />, patch: { clothingSource: "mostly-secondhand" } },
+      { value: "mix", label: "A mix", art: <Pic n={["clothes", "shopbag"]} />, patch: { clothingSource: "mix" } },
+      { value: "mostly-new", label: "Mostly bought new", art: <Pic n="shopbag" count={2} />, patch: { clothingSource: "mostly-new" } },
+    ], selected: (a) => a.goods?.clothingSource,
+  }),
+  q({
+    id: "devices", place: "market", category: "goods", title: "Any new gadgets this year?", hint: "Phones, TVs, laptops, fridges.",
+    options: () => [
+      { value: "none", label: "None", art: <Pic n="phone" faint />, patch: { electronicsPerYear: "none" } },
+      { value: "one-two", label: "One or two", art: <Pic n="phone" />, patch: { electronicsPerYear: "one-two" } },
+      { value: "several", label: "Three or more", art: <Pic n="phone" count={3} />, patch: { electronicsPerYear: "several" } },
+    ], selected: (a) => a.goods?.electronicsPerYear,
+  }),
   {
-    kind: "beat", id: "beat-food", place: "market", next: "Head home for the night", unit: "of CO₂ a year from food",
-    big: (s) => formatKg(householdTotals(s.answers, s.profile.householdSize).food.kg),
-    text: (s) => s.answers.food?.redMeatFrequency === "rarely" ? "Going easy on beef and goat keeps this low. They carry far more emissions than chicken, fish or beans." : "Beef and goat do most of the work here. They carry far more emissions than chicken, fish or beans.",
+    kind: "beat", id: "beat-food", place: "market", next: "Head home for the night", unit: "of CO₂ a year from what you eat",
+    big: (s) => formatKg(categoryKg(s, "food")),
+    text: (s) => {
+      const m = s.answers.food?.redMeatFrequency;
+      return m === "rarely" ? "Going easy on beef and goat keeps this low. What’s left is mostly staples, oil and vegetables." : m === "few-week" ? "Beef and goat are a big part of this, even a few times a week. Fish, chicken, eggs and beans carry far less." : "Beef and goat do most of the work here. Fish, chicken, eggs and beans carry far less.";
+    },
   },
 
   q({
@@ -155,6 +219,14 @@ export const STEPS: Step[] = [
       { value: "half-day", label: "Half the day", note: "Around 6 to 10", art: <LightDial hours={9} />, patch: { gridHoursPerDay: "half-day" } },
       { value: "most-day", label: "Most of the day", note: "Over 10 hours", art: <LightDial hours={18} />, patch: { gridHoursPerDay: "most-day" } },
     ], selected: (a) => a.power?.gridHoursPerDay,
+  }),
+  q({
+    id: "cooling", place: "power", category: "power", title: "How do you keep cool at home?",
+    options: () => [
+      { value: "fans", label: "Fans, or open windows", patch: { cooling: "fans" } },
+      { value: "one-ac", label: "One AC", patch: { cooling: "one-ac" } },
+      { value: "several-ac", label: "Two ACs or more", patch: { cooling: "several-ac" } },
+    ], selected: (a) => a.power?.cooling,
   }),
   q({
     id: "gen", place: "power", category: "power", title: "When light goes, what do you put on?",
@@ -187,10 +259,24 @@ export const STEPS: Step[] = [
       { value: "no", label: "No", art: <Pic n="tank" faint />, patch: { hasBorehole: false } },
     ], selected: (a) => (a.power?.hasBorehole === undefined ? undefined : a.power.hasBorehole ? "yes" : "no"),
   }),
+  q({
+    id: "rubbish", place: "power", category: "waste", title: "Last thing tonight. Where does your rubbish go?",
+    options: () => [
+      { value: "collected", label: "A truck collects it", patch: { disposalMethod: "collected" } },
+      { value: "sorted", label: "We sort or compost it", patch: { disposalMethod: "sorted" } },
+      { value: "dumped", label: "A heap or gutter nearby", patch: { disposalMethod: "dumped" } },
+      { value: "burned", label: "We burn it", patch: { disposalMethod: "burned" } },
+    ], selected: (a) => a.waste?.disposalMethod,
+  }),
   {
-    kind: "beat", id: "beat-power", place: "power", next: "Show me my GreenPrint", unit: "of CO₂ a year to keep the lights on",
-    big: (s) => formatKg(householdTotals(s.answers, s.profile.householdSize).power.kg),
-    text: (s) => { const n = householdTotals(s.answers, s.profile.householdSize).power.naira; return hasGen(s.answers) ? `When light goes, your generator takes over. Power at home costs${cost(n).replace(" and", "").replace(" of your money", " a year")}, and most of it is burned as fuel.` : `With no generator running, your nights are quieter and cleaner than most. Power costs about ${formatNaira(n)} a year.`; },
+    kind: "beat", id: "beat-power", place: "power", next: "Show me my GreenPrint", unit: "of CO₂ a year is your part of the power",
+    big: (s) => formatKg(categoryKg(s, "power")),
+    text: (s) => {
+      const p = s.answers.power, top = topSource(s, "power");
+      if (p?.hasGenerator && top === "grid") return p.cooling !== "fans" ? "The AC is doing more than the generator here. That makes cooling the place to start." : "You only lean on the generator a little, so most of this comes from the grid.";
+      if (p?.hasGenerator) return p.hasSolarOrInverter ? "Your panels already take some of the load. The generator is what’s left to shrink." : "When light goes, your generator takes over, and that’s the biggest part of this.";
+      return p?.cooling && p.cooling !== "fans" ? "No generator helps a lot. Cooling is what uses most of your power." : "With no generator running, your nights are quieter and cleaner than most.";
+    },
   },
 
   { kind: "reading", id: "reading", place: "result" },

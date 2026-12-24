@@ -55,7 +55,7 @@
 .gp-world { transition: height .55s cubic-bezier(.4,0,.2,1); bottom: auto; height: 100%; }
 [data-kind=welcome] .gp-panel, [data-kind=beat] .gp-panel { padding-top: 24px; }
 
-.gp-panel h1, .gp-panel h2, .gp-score b, .gp-tally b, .gp-card b, .gp-stepper b { font-family: "Cal Sans", system-ui, sans-serif; font-weight: 600; }
+.gp-panel h1, .gp-panel h2, .gp-tally b, .gp-card b, .gp-stepper b { font-family: "Cal Sans", system-ui, sans-serif; font-weight: 600; }
 .gp-panel h2 { font-size: clamp(25px, 6.6vw, 34px); line-height: 1.1; text-wrap: balance; outline: none; }
 .gp-hero { font-size: clamp(33px, 9vw, 50px); line-height: 1.03; text-wrap: balance; outline: none; }
 .gp-lead { margin-top: 8px; font-size: 16px; line-height: 1.45; color: var(--soft); text-wrap: pretty; }
@@ -89,6 +89,8 @@
 .gp-grid[data-n="5"] { grid-template-columns: repeat(6, minmax(0, 1fr)); } .gp-grid[data-n="5"] > * { grid-column: span 2; } .gp-grid[data-n="5"] > :nth-child(n+4) { grid-column: span 3; }
 .gp-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px 11px; background: var(--tile); color: #093350; border: 2.5px solid transparent; border-radius: 18px; transition: background-color .15s, border-color .15s; }
 .gp-tile:hover { border-color: var(--line); } .gp-tile[data-on] { background: var(--on-bg); border-color: var(--on); }
+.gp-grid:has([data-text]) { grid-template-columns: 1fr; }
+.gp-tile[data-text] { grid-column: auto; min-height: 60px; flex-direction: row; justify-content: space-between; padding: 12px 52px 12px 18px; } .gp-tile[data-text] .gp-tile-label { font-size: 16px; text-align: left; } .gp-tile[data-text] .gp-tick { top: 50%; translate: 0 -50%; }
 .gp-tile-art { display: block; width: 100%; height: clamp(58px, 9.4dvh, 92px); transition: transform .25s cubic-bezier(.3,1.6,.5,1); }
 .gp-tile:hover .gp-tile-art, .gp-tile[data-on] .gp-tile-art { transform: translateY(-3px) scale(1.05); }
 .gp-tile-label { font-size: 14px; line-height: 1.2; font-weight: 700; text-align: center; } .gp-tile-label small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: #47667A; }
@@ -102,18 +104,21 @@
 .gp-panel h2.gp-beat { font-size: clamp(42px, 12vw, 62px); line-height: 1; } .gp-beat span { display: block; margin-top: 6px; font-family: var(--font-body); font-size: 17px; font-weight: 700; line-height: 1.3; }
 .gp-reading { padding: 8px 0 10px; } .gp-reading > div { height: 6px; margin-top: 18px; border-radius: 9px; background: var(--line); overflow: hidden; } .gp-reading i { display: block; height: 100%; background: #F2A93B; }
 
-.gp-panel h2.gp-score { font-size: 17px; line-height: 1.3; } .gp-score span { display: block; font-family: var(--font-body); font-weight: 700; } .gp-score b { display: block; font-size: clamp(92px, 27vw, 136px); line-height: .92; margin-left: -4px; }
 .gp-roadchart { width: 100%; margin-top: 14px; overflow: visible; }
-.gp-money { display: flex; gap: 14px; align-items: center; margin-top: 12px; padding: 14px; background: #FFE9C2; color: #093350; border-radius: 18px; font-size: 15px; line-height: 1.4; } .gp-money .gp-pic { flex: none; width: 50px; height: 62px; } .gp-money b { font-size: 21px; }
+.gp-print { display: flex; align-items: center; gap: 14px; margin-top: 12px; font-size: 15px; line-height: 1.4; } .gp-print b { flex: none; font-family: "Cal Sans", system-ui, sans-serif; font-weight: 600; font-size: 76px; line-height: .95; color: #093350; }
+.gp-good { margin-top: 14px; padding: 14px 16px; background: #E6F6D9; border-radius: 18px; color: #124B31; } .gp-good h3 { font-size: 15px; font-weight: 700; } .gp-good li { display: flex; gap: 9px; margin-top: 7px; font-size: 15px; line-height: 1.35; } .gp-good svg { flex: none; width: 17px; height: 17px; margin-top: 2px; color: #2F8F55; }
 
 .gp-bars, .gp-acts { margin-top: 16px; display: grid; gap: 8px; }
 .gp-bars li { background: var(--tile); border-radius: 16px; } .gp-bars button { width: 100%; display: flex; align-items: center; gap: 14px; padding: 11px 14px; text-align: left; } .gp-bars button > .gp-pic { flex: none; width: 56px; height: 46px; }
 .gp-bar-body { flex: 1; min-width: 0; } .gp-bar-head { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; } .gp-bar { display: block; height: 11px; margin-top: 7px; border-radius: 6px; background: #E8EFF3; } .gp-bar i { display: block; height: 100%; border-radius: 6px; }
-.gp-bars p { padding: 0 14px 14px 80px; font-size: 14px; line-height: 1.45; color: var(--soft); }
+.gp-bars dl { display: grid; gap: 12px; padding: 2px 16px 16px; font-size: 14px; line-height: 1.45; } .gp-bars dt { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; } .gp-bars dt span { flex: none; } .gp-bars dd { margin-top: 2px; color: var(--soft); }
 
 .gp-tally { position: sticky; top: -18px; z-index: 2; display: flex; gap: 26px; margin: 14px -18px 0; padding: 12px 18px; background: #093350; color: #fff; } .gp-tally b { display: block; font-size: 32px; line-height: 1.05; } .gp-tally span { font-size: 13px; }
 .gp-acts button { position: relative; width: 100%; display: flex; gap: 14px; align-items: center; padding: 14px 40px 14px 14px; text-align: left; background: var(--tile); border: 2.5px solid transparent; border-radius: 18px; } .gp-acts button:hover { border-color: var(--line); } .gp-acts button[data-on] { background: #E6F6D9; border-color: #2F8F55; } .gp-acts button > .gp-pic { flex: none; width: 72px; height: 66px; }
 .gp-acts b, .gp-acts small, .gp-acts em { display: block; } .gp-acts b { font-size: 16px; line-height: 1.25; } .gp-acts small { margin-top: 4px; font-size: 14px; line-height: 1.4; color: var(--soft); } .gp-acts em { margin-top: 7px; font-size: 14px; font-style: normal; font-weight: 700; color: #1C6B47; } .gp-acts .gp-tick { background: #2F8F55; }
+.gp-first { overflow: hidden; color: #124B31 !important; }
+.gp-more { width: 100%; min-height: 50px; margin-top: 10px; border: 2px solid var(--line); border-radius: 16px; font-weight: 700; }
+.gp-dial-road { width: 100%; } .gp-dial-road svg { position: static; width: min(100%, 130px); height: auto; overflow: visible; }
 .gp-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 8px; }
 
 .gp-share { margin: auto; width: min(410px, calc(100vw - 24px)); max-height: 96dvh; padding: 14px; border-radius: 24px; background: #F5F8FA; color: #093350; --soft: #47667A; } .gp-share::backdrop { background: rgb(6 36 54 / .72); }

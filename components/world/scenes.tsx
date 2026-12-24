@@ -195,8 +195,8 @@ const PARKED: Record<string, [Cutout, number]> = { "own-car": ["i-redcar", 156],
 export function ResultScene({ profile, answers, promises, small, still }: S & { promises: string[] }) {
   const p = answers.power, t = answers.transport, c = answers.cooking, has = (id: string) => promises.includes(id), id = still ? "-s" : "";
   const gen = p?.hasGenerator ? GEN[p.generatorType] : undefined;
-  const cuts = ["gen-hours-reduce", "gen-service", "shift-grid-hours", "small-inverter", "led-bulbs"].filter(has).length, puffs = Math.max(0, 6 - cuts * 2);
-  const fuel = has("switch-to-gas") ? "gas-lpg" : c?.mainFuel, mode = has("danfo-more") ? "danfo-brt" : t?.mainMode, green = Math.min(1, promises.length / 3) * 1500;
+  const cuts = promises.filter((x) => ["gen-curfew", "gen-size", "gen-service", "heavy-on-grid", "battery-night", "roof-solar", "estate-solar", "more-solar"].includes(x)).length, puffs = Math.max(0, 6 - cuts * 2);
+  const fuel = has("gas-main") || has("gas-more") ? "gas-lpg" : has("induction") ? "electric" : c?.mainFuel, mode = has("transit-day") ? "danfo-brt" : t?.mainMode, green = Math.min(1, promises.length / 3) * 1500;
   const seats: [number, number, boolean][] = [[0.58, 0.32, false], [0.72, 0.24, true], [0.6, 0.12, false], [0.76, 0.42, true]];
   return (
     <g>
@@ -206,14 +206,14 @@ export function ResultScene({ profile, answers, promises, small, still }: S & { 
       </defs>
       <Plate n="h-day" small={small} />
       <g mask={`url(#gp-spread${id})`}><Plate n="h-lush" small={small} /></g>
-      <Panels pct={Math.max(p?.hasSolarOrInverter ? p.solarCoveragePercent : 0, has("small-inverter") ? 50 : 0)} />
+      <Panels pct={Math.max(p?.hasSolarOrInverter ? p.solarCoveragePercent : 0, has("roof-solar") || has("estate-solar") || has("more-solar") ? 75 : 0)} />
       <Things list={[
         ...(p?.hasBorehole ? [{ k: "tank", u: 0.93, v: 0.12, el: <Cut n="i-tank" h={330} /> }] : []),
         ...(gen ? [{ k: "gen", u: 0.55, v: 0.74, el: <><Cut n={gen[0]} h={gen[1] * 0.86} />{puffs > 0 && <At x={gen[2] * 0.86} y={gen[3] * 0.86}><Smoke n={puffs + 2} dark={0.4 + puffs * 0.06} s={0.3 + puffs * 0.07} /></At>}</> }] : []),
         ...(fuel ? [{ k: fuel, u: 0.86, v: 0.86, el: <><Enter><Cut n={SIDE[fuel][0]} h={SIDE[fuel][1] * 0.86} /></Enter>{SMOKY[fuel] > 0 && <At y={-90}><Smoke n={4} dark={SMOKY[fuel] * 0.8} s={0.55} tint="warm" /></At>}</> }] : []),
         ...seats.slice(0, Math.min(profile.householdSize || 1, 4)).map(([u, v, flip], i) => ({ k: `s${i}`, u, v, el: <Cut n={i % 2 ? "i-chair2" : "i-chair"} h={96} flip={flip} /> })),
         ...(mode ? [{ k: mode, u: 0.9, v: 0.52, el: <Enter><Cut n={PARKED[mode][0]} h={PARKED[mode][1]} /></Enter> }] : []),
-        ...(has("compost-organic") ? [0.68, 0.76].map((u, i) => ({ k: `seed${i}`, u, v: 0.95, el: <Enter delay={i * 0.1}><Cut n="i-seedling" h={104} /></Enter> })) : []),
+        ...((has("sort-food") || has("home-greens") || has("balcony-greens")) ? [0.68, 0.76].map((u, i) => ({ k: `seed${i}`, u, v: 0.95, el: <Enter delay={i * 0.1}><Cut n="i-seedling" h={104} /></Enter> })) : []),
       ]} />
     </g>
   );

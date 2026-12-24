@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "esbuild tests/engine.test.ts --bundle --platform=node --format=esm --outfile=.test/engine.test.mjs --alias:@=. --log-level=error && node --test .test/engine.test.mjs"
   },
   "dependencies": {
     "@fontsource/space-grotesk": "^5.2.10",
@@ -24,6 +25,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.2.7",
     "tailwindcss": "^4",

@@ -6,8 +6,8 @@ import { useStore } from "@/store/store";
 import { World } from "@/components/world/World";
 import { calculate } from "@/engine/calculate";
 import { DEFAULT_CITIES, NIGERIAN_STATES, STATE_CITIES } from "@/config/questions";
-import type { GreenPrintState } from "@/store/state";
-import { promiseImpact, selectActions } from "@/engine/recommend";
+import type { GreenPrintState, HomeType } from "@/store/state";
+import { withPromises } from "@/engine/recommend";
 import { CHAPTERS, visibleSteps, type Beat, type Question } from "./flow";
 import { Tile } from "./Tile";
 import { ActionsPanel, BreakdownPanel, RevealPanel } from "./Results";
@@ -67,15 +67,14 @@ export function Journey() {
       return;
     }
     // Changing the main fuel must not leave the same fuel listed as a second one.
-    if (question.id === "cook-main") patch = { ...patch, secondaryFuels: (s.answers.cooking?.secondaryFuels ?? []).filter((f) => f !== value), refillFrequency: s.answers.cooking?.refillFrequency };
-    s.patchAnswers(question.category, patch as never);
+    if (question.id === "cook-main") patch = { ...patch, secondaryFuels: (s.answers.cooking?.secondaryFuels ?? []).filter((f) => f !== value) };
+    if (question.category === "profile") s.setHomeType(value as HomeType); else s.patchAnswers(question.category, patch as never);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => go(1), REACT_MS);
   };
 
-  const committed = s.result ? selectActions(s.result, s.answers, s.rotationSeed).filter((a) => s.plan.addedActions.includes(a.id)) : [];
-  const after = s.result ? s.result.totalKgCo2PerYear - promiseImpact(committed, s.result, s.profile.householdSize).kg : 0;
-  const haze = step.place === "result" ? Math.max(0, Math.min(1, after / 5000)) * (committed.length ? 0.55 : 1) : step.kind === "beat" && step.id !== "beat-food" ? 0.18 : 0;
+  const promises = s.plan.addedActions, after = s.result ? withPromises(s, s.result, promises).tonnes : 0;
+  const haze = step.place === "result" ? Math.max(0, Math.min(1, (after - 0.8) / 5)) * (promises.length ? 0.55 : 1) : step.kind === "beat" && step.id !== "beat-food" ? 0.18 : 0;
   const reset = () => { s.reset(); setDir(-1); };
 
   if (!ready) return <div className="gp-shell" style={{ background: "#9FD0D8" }} />;
@@ -84,7 +83,7 @@ export function Journey() {
     <MotionConfig reducedMotion="user">
       <main className={`gp-shell ${calm ? "gp-calm" : ""} ${step.place === "power" ? "gp-night" : ""}`} data-kind={step.kind}>
         <div className="gp-world" style={compact ? { height: `calc(100dvh - ${Math.max(0, panelH - 22)}px)` } : undefined}>
-          <World place={step.place} dir={dir} state={s} haze={haze} promises={committed.map((a) => a.id)} compact={compact}
+          <World place={step.place} dir={dir} state={s} haze={haze} promises={promises} compact={compact}
             onPickState={step.kind === "map" ? (name) => s.setLocation(name, "") : undefined} />
         </div>
 
@@ -101,7 +100,7 @@ export function Journey() {
               {step.kind === "welcome" && <Welcome onNext={() => go(1)} />}
               {step.kind === "map" && <Where onNext={() => go(1)} />}
               {step.kind === "home" && <Household onNext={() => go(1)} />}
-              {step.kind === "question" && <Ask question={step} state={s} onPick={pick} onNext={() => { if (!s.answers.cooking?.secondaryFuels) s.patchAnswers("cooking", { secondaryFuels: [] }); if (s.answers.cooking?.mainFuel === "electric" && !s.answers.cooking.refillFrequency) s.patchAnswers("cooking", { refillFrequency: "monthly" }); go(1); }} />}
+              {step.kind === "question" && <Ask question={step} state={s} onPick={pick} onNext={() => { if (!s.answers.cooking?.secondaryFuels) s.patchAnswers("cooking", { secondaryFuels: [] }); go(1); }} />}
               {step.kind === "beat" && <BeatPanel beat={step} state={s} onNext={() => go(1)} />}
               {step.kind === "reading" && <Reading onDone={() => go(1)} />}
               {step.kind === "reveal" && s.result && <RevealPanel state={s} result={s.result} onNext={() => go(1)} />}
@@ -140,13 +139,13 @@ function Welcome({ onNext }: { onNext: () => void }) {
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) { setFirstName(name.trim()); onNext(); } }}>
       <h1 tabIndex={-1} className="gp-hero">What does one day of your life leave behind?</h1>
-      <p className="gp-lead">Walk through your day, from sunrise to when light goes. We’ll show you what it costs the air, and your pocket.</p>
+      <p className="gp-lead">Walk through your day, from sunrise to when light goes. We’ll show you what it leaves in the air, and ideas that fit how you really live.</p>
       <label className="gp-label" htmlFor="first-name">What should we call you?</label>
       <div className="gp-inline">
         <input id="first-name" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your first name" maxLength={30} />
         <button className="gp-btn" disabled={!name.trim()}>Start my day</button>
       </div>
-      <p className="gp-small">About 3 minutes. No sign up. Your answers stay on this device.</p>
+      <p className="gp-small">About 4 minutes. No sign up. Your answers stay on this device.</p>
     </form>
   );
 }
@@ -180,11 +179,11 @@ function Household({ onNext }: { onNext: () => void }) {
   return (
     <div>
       <h2 tabIndex={-1}>Who’s at home with you?</h2>
-      <p className="gp-lead">Count everyone who lives there, including you. We share the numbers across all of you.</p>
+      <p className="gp-lead">Count everyone who lives there, including you. We share the light and cooking between all of you.</p>
       <div className="gp-stepper">
         <button type="button" aria-label="One person fewer" disabled={n <= 1} onClick={() => set(n - 1)}>−</button>
-        <output aria-live="polite"><b>{n >= 7 ? "7+" : n}</b>{n === 1 ? "Just me" : "people"}</output>
-        <button type="button" aria-label="One person more" disabled={n >= 7} onClick={() => set(n + 1)}>+</button>
+        <output aria-live="polite"><b>{n >= 12 ? "12+" : n}</b>{n === 1 ? "Just me" : "people"}</output>
+        <button type="button" aria-label="One person more" disabled={n >= 12} onClick={() => set(n + 1)}>+</button>
       </div>
       <button type="button" className="gp-btn gp-wide" onClick={onNext}>Continue</button>
     </div>
@@ -192,7 +191,7 @@ function Household({ onNext }: { onNext: () => void }) {
 }
 
 function Ask({ question, state, onPick, onNext }: { question: Question; state: GreenPrintState; onPick: (q: Question, v: string, p: Record<string, unknown>) => void; onNext: () => void }) {
-  const options = question.options(state.answers), sel = question.selected(state.answers);
+  const options = question.options(state.answers), sel = question.selected(state.answers, state);
   const on = (v: string) => (Array.isArray(sel) ? sel.includes(v) : sel === v);
   const count = Array.isArray(sel) ? sel.length : 0;
   return (
@@ -210,7 +209,7 @@ function Ask({ question, state, onPick, onNext }: { question: Question; state: G
 function BeatPanel({ beat, state, onNext }: { beat: Beat; state: GreenPrintState; onNext: () => void }) {
   return (
     <div>
-      <h2 tabIndex={-1} className="gp-beat">{beat.big(state)} <span>{beat.unit}{state.profile.householdSize > 1 ? ", for your whole household" : ""}</span></h2>
+      <h2 tabIndex={-1} className="gp-beat">{beat.big(state)} <span>{beat.unit}</span></h2>
       <p className="gp-lead">{beat.text(state)}</p>
       <button type="button" className="gp-btn gp-wide" onClick={onNext}>{beat.next}</button>
     </div>

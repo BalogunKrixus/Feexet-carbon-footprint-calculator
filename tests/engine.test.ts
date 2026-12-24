@@ -1,0 +1,79 @@
+/** Run with: npm test. Hand-worked figures for the calculator, and rules every piece of advice must obey. */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { FACTORS } from "@/config/factors";
+import { ACTIONS } from "@/content/actions";
+import { calculate, footprintLines, type Inputs } from "@/engine/calculate";
+import { adviceFor, withPromises } from "@/engine/recommend";
+import { explain, headline, meaning, strengths } from "@/engine/insights";
+import { reportHtml } from "@/engine/report";
+import { defaultState } from "@/store/state";
+
+const person = (over: Inputs["answers"] = {}, size = 1, homeType: Inputs["profile"]["homeType"] = "flat"): Inputs => ({ profile: { firstName: "Ada", state: "Lagos", city: "Ikeja", householdSize: size, homeType }, answers: over });
+const kg = (s: Inputs, id: string) => footprintLines(s).find((l) => l.id === id)?.kg ?? 0;
+const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 0.5, `${a} is not ${b}`);
+const cooking = { mainFuel: "gas-lpg", secondaryFuels: [], refillFrequency: "monthly", refillSize: "medium" } as const;
+const power = { gridHoursPerDay: "half-day", hasGenerator: true, generatorType: "small-petrol", generatorFuelPerWeek: "jerry-can", hasSolarOrInverter: false, solarCoveragePercent: 0, hasBorehole: false, cooling: "fans" } as const;
+const transport = { mainMode: "own-car", carFuelPerWeek: "moderate", carShare: "alone", interstateFrequency: "never", flightsPerYear: "none" } as const;
+const food = { redMeatFrequency: "few-week", foodOrigin: "mixed", eatingOutFrequency: "rarely" } as const;
+
+test("a 12.5 kg cylinder every month is 12 cylinders a year", () => near(kg(person({ cooking: { ...cooking, secondaryFuels: [] } }), "cook-main"), 12 * 12.5 * 3));
+test("generator: 25 litres a week for a year", () => near(kg(person({ power }), "gen"), 25 * 52 * 2.31));
+test("solar does not shrink fuel the person says they already buy", () => near(kg(person({ power: { ...power, hasSolarOrInverter: true, solarCoveragePercent: 75 } }), "gen"), 25 * 52 * 2.31));
+test("grid: 0.35 kW for 8 hours a day", () => near(kg(person({ power }), "grid"), 0.35 * 8 * 365 * 0.46));
+test("once or twice a month is 18 trips a year, not 2", () => near(kg(person({ transport: { ...transport, interstateFrequency: "sometimes" } }), "interstate"), 18 * 700 * 0.035));
+test("homes share light and cooking, but not travel, food, shopping or rubbish", () => {
+  const all: Inputs["answers"] = { power, transport, food, cooking: { ...cooking, secondaryFuels: [] }, goods: { clothingSource: "mix", electronicsPerYear: "one-two" }, waste: { disposalMethod: "collected" } };
+  const one = person(all, 1), five = person(all, 5);
+  for (const id of ["gen", "grid", "cook-main"]) near(kg(one, id) / 5, kg(five, id));
+  for (const id of ["car", "red-meat", "other-food", "clothes", "devices", "waste"]) near(kg(one, id), kg(five, id));
+});
+test("sharing a car divides it", () => near(kg(person({ transport: { ...transport, carShare: "two" } }), "car") * 2, kg(person({ transport }), "car")));
+test("no answers means no invented emissions", () => assert.equal(calculate(person()).kg, 0));
+test("wood and charcoal factors match their published parts", () => {
+  near(10 * FACTORS.emission.firewoodPerKg, 10 * (1.747 * 0.39 + 0.0156 * (0.3 * 27 + 0.004 * 273)));
+  near(10 * FACTORS.emission.charcoalPerKg, 10 * (4 * 1.747 * 0.39 + 0.03 * 27 + 0.0295 * (0.2 * 27 + 0.001 * 273)));
+});
+
+/** Every combination that matters, thinned so it runs in seconds. */
+function* everyone(): Generator<Inputs> {
+  let i = 0;
+  const pick = <T,>(xs: readonly T[], k: number) => xs[Math.floor(Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453)) % xs.length];
+  for (; i < 6000; i++) {
+    const main = pick(["gas-lpg", "kerosene", "charcoal", "firewood", "electric"] as const, 1), second = pick(["gas-lpg", "charcoal", "firewood", "electric"] as const, 2), gen = pick(["none", "small-petrol", "mid-petrol", "large-diesel"] as const, 3), solar = pick([0, 25, 50, 75] as const, 4), mode = pick(["own-car", "ride-hail", "danfo-brt", "keke", "okada", "walk"] as const, 5), fl = pick(["none", "one-two", "several"] as const, 6);
+    yield { profile: { firstName: "Ada", state: pick(["Lagos", "Kano", "FCT (Abuja)", "Rivers", "Oyo"], 7), city: "Other", householdSize: 1 + (i % 12), homeType: pick(["room", "flat", "bungalow", "duplex"] as const, 8) }, answers: {
+      cooking: { mainFuel: main, secondaryFuels: second === main || i % 3 ? [] : [second], refillFrequency: pick(["rarely", "monthly", "fortnightly", "weekly"] as const, 9), refillSize: pick(["small", "medium", "large"] as const, 10) },
+      power: { gridHoursPerDay: pick(["almost-none", "a-few", "half-day", "most-day"] as const, 11), hasGenerator: gen !== "none", generatorType: gen, generatorFuelPerWeek: pick(["a-few", "jerry-can", "two-cans", "drum"] as const, 12), hasSolarOrInverter: solar > 0, solarCoveragePercent: solar, hasBorehole: gen !== "none" && i % 2 === 0, cooling: pick(["fans", "one-ac", "several-ac"] as const, 13) },
+      transport: { mainMode: mode, carFuelPerWeek: mode === "own-car" ? pick(["light", "moderate", "heavy"] as const, 14) : null, carShare: pick(["alone", "two", "full"] as const, 15), dailyDistance: pick(["short", "medium", "long"] as const, 16), interstateFrequency: pick(["never", "sometimes", "often"] as const, 17), flightsPerYear: fl, flightDestination: fl === "none" ? undefined : pick(["nigeria", "africa", "beyond"] as const, 18) },
+      food: { redMeatFrequency: pick(["rarely", "few-week", "most-days"] as const, 19), foodOrigin: pick(["mostly-local", "mixed", "mostly-imported"] as const, 20), eatingOutFrequency: pick(["rarely", "sometimes", "often"] as const, 21) },
+      goods: { clothingSource: pick(["mostly-new", "mix", "mostly-secondhand"] as const, 22), electronicsPerYear: pick(["none", "one-two", "several"] as const, 23) }, waste: { disposalMethod: pick(["collected", "dumped", "burned", "sorted"] as const, 24) },
+    } };
+  }
+}
+test("6,000 different people: totals add up, advice fits, savings are real, no money and no gaps", () => {
+  const seen = new Set<string>(), firstPages = new Set<string>(); let min = Infinity, max = 0; const totals: number[] = [];
+  for (const s of everyone()) {
+    const r = calculate(s), ideas = adviceFor(s, r);
+    assert.ok(Math.abs(r.lines.reduce((a, l) => a + l.kg, 0) - r.kg) < 1);
+    assert.ok(ideas.length >= 8, `only ${ideas.length} ideas`);
+    assert.equal(new Set(ideas.map((a) => a.id)).size, ideas.length);
+    assert.ok(new Set(ideas.slice(0, 6).map((a) => a.category)).size >= 3, "first page covers fewer than 3 topics");
+    for (const a of ideas) { seen.add(a.id); assert.ok(a.kg <= r.kg && a.kg >= 0); }
+    const every = withPromises(s, r, ideas.map((a) => a.id)); assert.ok(every.kg > 0 && every.kg <= r.kg);
+    const words = [headline(s, r), meaning(r), ...strengths(s), ...r.lines.map((l) => explain(l, s)), ...ideas.flatMap((a) => [a.title, a.why, a.first])].join(" ");
+    const bad = words.match(/.{30}(₦|naira|undefined|NaN|cheap|afford|save money|\bcosts?\b).{0,20}/i); assert.ok(!bad, bad?.[0]);
+    if (s.answers.transport?.mainMode !== "own-car") assert.ok(!ideas.some((a) => ["tyres", "carpool", "next-car"].includes(a.id)));
+    if (!s.answers.power?.hasGenerator) assert.ok(!ideas.some((a) => a.id.startsWith("gen-")));
+    if (s.profile.homeType === "flat" || s.profile.homeType === "room") assert.ok(!ideas.some((a) => a.id === "roof-solar"));
+    firstPages.add(ideas.slice(0, 6).map((a) => a.id).join()); totals.push(r.tonnes); min = Math.min(min, r.tonnes); max = Math.max(max, r.tonnes);
+  }
+  totals.sort((a, b) => a - b);
+  const never = ACTIONS.filter((a) => !seen.has(a.id)).map((a) => a.id);
+  console.log(`ideas in library ${ACTIONS.length}, never used: ${never.join() || "none"}, different first pages ${firstPages.size}, totals ${min} to ${max}, middle ${totals[3000]}`);
+  assert.equal(never.length, 0);
+});
+test("the report is complete and has no money in it", () => {
+  const s = person({ power, transport, food, cooking: { ...cooking, secondaryFuels: [] } }, 4), r = calculate(s);
+  const html = reportHtml({ ...defaultState, ...s } , r, adviceFor(s, r).slice(0, 6), false, "24 December 2026");
+  assert.doesNotMatch(html, /₦|naira|undefined|NaN/i); assert.match(html, /IPCC/);
+});

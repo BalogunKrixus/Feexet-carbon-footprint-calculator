@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import {
   GreenPrintState, defaultState,
-  GoodsAnswers, WasteAnswers, Result,
+  HomeType, Result,
 } from "./state";
 
 type Answers = GreenPrintState["answers"];
@@ -15,8 +15,7 @@ interface StoreActions {
   setHouseholdSize: (size: number) => void;
   /** Merge one or more answers into a category as they are given. */
   patchAnswers: <K extends keyof Answers>(category: K, patch: Partial<NonNullable<Answers[K]>>) => void;
-  setGoodsAnswers: (answers: GoodsAnswers) => void;
-  setWasteAnswers: (answers: WasteAnswers) => void;
+  setHomeType: (home: HomeType) => void;
   setResult: (result: Result) => void;
   setCurrentStep: (step: string) => void;
   toggleAction: (actionId: string) => void;
@@ -54,11 +53,8 @@ export const useStore = create<Store>()(
       patchAnswers: (category, patch) =>
         set((s) => ({ answers: { ...s.answers, [category]: { ...s.answers[category], ...patch } } })),
 
-      setGoodsAnswers: (goods) =>
-        set((s) => ({ answers: { ...s.answers, goods } })),
-
-      setWasteAnswers: (waste) =>
-        set((s) => ({ answers: { ...s.answers, waste } })),
+      setHomeType: (homeType) =>
+        set((s) => ({ profile: { ...s.profile, homeType } })),
 
       setResult: (result) => set({ result }),
 
@@ -80,8 +76,8 @@ export const useStore = create<Store>()(
       name: "greenprint-state",
       storage: safeStorage,
       skipHydration: true,
-      // v2: the journey became one question per screen, so old step names no longer exist.
-      version: 2,
+      // v3: new questions and corrected factors, so results saved by older versions are dropped.
+      version: 3,
       migrate: () => ({ ...defaultState }) as Store,
     }
   )
