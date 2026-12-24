@@ -97,6 +97,8 @@ export interface GreenPrintState {
   };
   share: {
     consent?: "yes" | "no";
+    /** The wording they said yes to. Nothing is sent under wording they have not seen. */
+    version?: string;
     /** Random, made on this device. The only thing that can change or delete what was shared. */
     key?: string;
     /** Keys from earlier runs, so those can still be deleted. */

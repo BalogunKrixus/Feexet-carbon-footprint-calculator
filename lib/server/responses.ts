@@ -10,13 +10,13 @@ import { sha256 } from "./crypto";
 /** Save what someone agreed to share. Sending it again updates the same row, so a repeat is never counted twice. */
 export async function saveResponse(db: Db, d: z.output<typeof Share>): Promise<void> {
   const { cooking: c, transport: t, food: f, goods: g, power: p, waste: w } = d.answers;
-  const input = { profile: { firstName: "", city: "", ...d.profile }, answers: d.answers as GreenPrintState["answers"] };
+  const input = { profile: { ...d.profile, firstName: "", city: "" }, answers: d.answers as GreenPrintState["answers"] };
   // The footprint is worked out here. A number sent by a browser is never trusted.
   const r = calculate(input), part = (id: CategoryId) => r.categories.find((x) => x.category === id)?.kg ?? 0, B = FACTORS.bands;
   const drives = t.mainMode === "own-car", rides = !drives && t.mainMode !== "walk", stocked = c.mainFuel !== "electric";
   const row: Record<string, unknown> = {
     key_hash: sha256(d.key), consent_version: d.consent, factors_version: FACTORS.version, source: d.source ?? null,
-    state: d.profile.state, area: d.about.area ?? null, age_range: d.about.age ?? null, gender: d.about.gender ?? null, household_size: d.profile.householdSize, home_type: d.profile.homeType,
+    first_name: d.profile.firstName ?? null, state: d.profile.state, area: d.about.area ?? null, age_range: d.about.age ?? null, gender: d.about.gender ?? null, household_size: d.profile.householdSize, home_type: d.profile.homeType,
     cook_main: c.mainFuel, cook_side: JSON.stringify([...new Set(c.secondaryFuels)]), cook_refill: stocked ? c.refillFrequency : null, cook_size: stocked ? c.refillSize : null,
     // Answers left over from a path the person went back and changed are dropped.
     travel_mode: t.mainMode, car_fuel: drives ? t.carFuelPerWeek ?? null : null, car_share: drives ? t.carShare ?? null : null, daily_distance: rides ? t.dailyDistance ?? null : null,

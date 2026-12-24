@@ -113,14 +113,32 @@ export interface CleanSweepRow { state: string; reports: number; resolved: numbe
 export const cleansweep = (db: Db) => db.query<CleanSweepRow>("select state, sum(reports)::int reports, sum(resolved)::int resolved, sum(volunteers)::int volunteers from cleansweep_stats group by state order by 2 desc, 1");
 export const hasDemo = async (db: Db) => (await db.query("select 1 from responses where source = 'demo' limit 1")).length > 0;
 
-const cell = (v: unknown) => { const s = v == null ? "" : v instanceof Date ? v.toISOString() : typeof v === "object" ? JSON.stringify(v) : String(v); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+/** Text that a spreadsheet would run as a formula gets a quote in front, so it is only ever read as text. */
+const cell = (v: unknown) => { const s = v == null ? "" : v instanceof Date ? v.toISOString() : typeof v === "object" ? JSON.stringify(v) : typeof v === "string" ? v.replace(/^[=+\-@\t\r]/, "'$&") : String(v); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 export const csv = (head: string[], rows: unknown[][]) => "\uFEFF" + [head, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
 export async function statesCsv(db: Db, f: Filter, all: boolean): Promise<string> {
   const total = await overall(db, f, all), rows = await byState(db, f, all), pct = (v: number | null) => (v == null ? "" : (v * 100).toFixed(1)), kg = (v: number | null) => (v == null ? "" : Math.round(v));
   const line = (name: string, r: Measures) => [name, r.n ?? "hidden", kg(r.kg), kg(r.median), kg(r.power), kg(r.transport), kg(r.cooking), kg(r.food), kg(r.goods), kg(r.waste_kg), r.people?.toFixed(1), kg(r.gen_litres), ...INDICATORS.map((i) => pct(r[i.id]))];
   return csv(["State", "People", "Average kg CO2e a year", "Median kg", "Power kg", "Transport kg", "Cooking kg", "Food kg", "Shopping kg", "Waste kg", "People per home", "Generator litres per home a year", ...INDICATORS.map((i) => `% ${i.label}`)], [line("All", total), ...rows.map((r) => line(r.state, r))]);
 }
-/** One row per person, with no key, no id and only the month. Admins only. */
+/** Who took part. Never with their answers, so the list can be shown without exposing how anyone lives. Admins only. */
+export interface Person { ref: string; name: string | null; state: string; shared: string }
+const PERSON = "upper(left(r.id::text, 8)) as ref, r.first_name as name, r.state, to_char(r.created_at at time zone 'Africa/Lagos', 'YYYY-MM-DD') as shared";
+export const PAGE = 50;
+export async function people(db: Db, f: Filter, find: string, page: number): Promise<{ rows: Person[]; total: number }> {
+  const w = where(f), n = w.params.length, like = `%${find.replace(/[\\%_]/g, "\\$&")}%`, sql = `${w.sql ? `${w.sql} and` : "where"} ($${n + 1}::text = '%%' or r.first_name ilike $${n + 1}::text)`;
+  const [{ total }] = await db.query<{ total: number }>(`select count(*)::int total from responses r ${sql}`, [...w.params, like]);
+  return { total, rows: await db.query<Person>(`select ${PERSON} from responses r ${sql} order by r.created_at desc, r.id limit ${PAGE} offset $${n + 2}::int`, [...w.params, like, page * PAGE]) };
+}
+export async function peopleCsv(db: Db, f: Filter): Promise<string> {
+  const w = where(f), rows = await db.query<Person>(`select ${PERSON} from responses r ${w.sql} order by r.created_at, r.id`, w.params);
+  return csv(["Reference", "First name", "State", "Date shared"], rows.map((r) => [r.ref, r.name ?? "", r.state, r.shared]));
+}
+export async function promisesCsv(db: Db, f: Filter, all: boolean, title: (id: string) => string): Promise<string> {
+  return csv(["Promise", "People", "Kg CO2e a year if all kept", "Answered check-in", "Kept, fully or partly"], (await promises(db, f, all)).map((r) => [title(r.action_id), r.n ?? "hidden", r.kg, r.answered, r.kept]));
+}
+
+/** One row per person, with no name, no key, no reference and only the month. Admins only. */
 export async function responsesCsv(db: Db, f: Filter): Promise<string> {
   const w = where(f), cols = "factors_version,source,state,area,age_range,gender,household_size,home_type,cook_main,cook_side,cook_refill,cook_size,travel_mode,car_fuel,car_share,daily_distance,interstate,flights,flight_to,meat,food_origin,eating_out,clothes,devices,grid_hours,cooling,generator,generator_fuel,solar,waste,kg_total,kg_power,kg_transport,kg_cooking,kg_food,kg_goods,kg_waste,generator_litres,car_litres".split(",");
   const rows = await db.query(`select to_char(created_at, 'YYYY-MM') as month, ${cols.join(",")} from responses r ${w.sql} order by random()`, w.params);

@@ -29,11 +29,13 @@ With no `DATABASE_URL`, everything is kept in `.data/` on your computer, so ther
 The database is on [Neon](https://neon.com).
 
 1. Create a Neon project. Pick the region closest to where the Vercel functions run.
-2. Copy its **direct** connection string and create the tables and your account from your own computer. Start each command with a space so most shells leave it out of their history:
+2. In Neon, press **Connect**, turn **Connection pooling** off, and copy that **direct** address. On your own computer, in this folder, run these one at a time. The first waits for you to paste the address and press Enter, and shows nothing, so the address never lands in your history:
 
    ```bash
-    DATABASE_URL='…' npm run db -- migrate
-    DATABASE_URL='…' npm run db -- staff you@example.com "Your Name" admin
+   read -rs DATABASE_URL && export DATABASE_URL
+   npm run db -- migrate
+   npm run db -- staff you@example.com "Your Name" admin
+   unset DATABASE_URL
    ```
 3. In Vercel, set `DATABASE_URL` to Neon's **pooled** connection string and `CRON_SECRET` to a long random text, for Production only.
 4. Deploy, then turn on Neon's backups and history to suit your plan.
@@ -44,14 +46,16 @@ Run `migrate` again after adding a file to `db/migrations/`. Never edit a file t
 
 ## Who sees what
 
-| Role | Dashboard | State download | Individual responses | Groups under 10 |
+| Role | Dashboard | State and promise files | People list and answers file | Groups under 10 |
 |---|---|---|---|---|
-| admin | Yes | Yes | Yes, with no names or ids | Shown |
+| admin | Yes | Yes | Yes, as two separate files | Shown |
 | analyst, partner | Yes | Yes | No | Hidden |
 
 When hiding one small group would let someone work it out from the total, the next smallest is hidden too.
 
-Sign-ins and downloads are recorded in `audit_log`.
+The people list holds a reference, first name, state and date. The answers file has no names or references, so the two are never side by side. Share the people list only with someone checking the numbers, because that is what people agree to. If the wording in `components/journey/Consent.tsx` changes, change `CONSENT_VERSION` too, and people are asked again.
+
+Sign-ins, looks at the people list and downloads are recorded in `audit_log`.
 
 ## CleanSweep
 

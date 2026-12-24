@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import type { About } from "@/config/sharing";
+import { CONSENT_VERSION, type About } from "@/config/sharing";
 import {
   GreenPrintState, defaultState,
   HomeType, Kept, Result,
@@ -80,7 +80,7 @@ export const useStore = create<Store>()(
 
       checkIn: (checkIn) => set((s) => ({ plan: { ...s.plan, checkIn, since: Date.now() } })),
 
-      setConsent: (consent) => set((s) => ({ share: { ...s.share, consent, key: consent === "yes" ? s.share.key ?? newKey() : undefined } })),
+      setConsent: (consent) => set((s) => ({ share: { ...s.share, consent, version: consent === "yes" ? CONSENT_VERSION : undefined, key: consent === "yes" ? s.share.key ?? newKey() : undefined } })),
 
       setAbout: (about) => set((s) => ({ share: { ...s.share, about: { ...s.share.about, ...about } } })),
 

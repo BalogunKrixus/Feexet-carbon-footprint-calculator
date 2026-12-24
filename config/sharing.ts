@@ -1,5 +1,5 @@
 /** Change this whenever the wording people agree to changes. */
-export const CONSENT_VERSION = "2026-12";
+export const CONSENT_VERSION = "2026-12-names";
 
 /** How far a visit got, in order. The dashboard's drop-off chart reads from this, so only ever add to the end. */
 export const MILESTONES = [

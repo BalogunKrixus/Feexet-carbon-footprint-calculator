@@ -5,12 +5,14 @@ import { AGES, AREAS, CONSENT_VERSION, GENDERS, MILESTONES } from "@/config/shar
 
 const fuel = z.enum(["gas-lpg", "kerosene", "charcoal", "firewood", "electric"]);
 const source = z.string().regex(/^[\w.-]{1,40}$/).optional();
+/** Letters, numbers and the punctuation names use. Anything else is dropped rather than refused, so an odd name never loses the answers. */
+const firstName = z.string().max(200).transform((s) => s.normalize("NFC").replace(/[^\p{L}\p{M}\p{N}'’ .-]/gu, "").replace(/^[^\p{L}]+/u, "").replace(/\s+/g, " ").slice(0, 40).trim() || null).nullish();
 const key = z.string().min(32).max(64).regex(/^[\w-]+$/);
 
 export const Share = z.object({
   key, consent: z.literal(CONSENT_VERSION), source,
   about: z.object({ area: z.enum(AREAS).optional(), age: z.enum(AGES).optional(), gender: z.enum(GENDERS).optional() }),
-  profile: z.object({ state: z.enum(NIGERIAN_STATES as [string, ...string[]]), householdSize: z.int().min(1).max(12), homeType: z.enum(["room", "flat", "bungalow", "duplex"]) }),
+  profile: z.object({ firstName, state: z.enum(NIGERIAN_STATES as [string, ...string[]]), householdSize: z.int().min(1).max(12), homeType: z.enum(["room", "flat", "bungalow", "duplex"]) }),
   answers: z.object({
     cooking: z.object({
       mainFuel: fuel, secondaryFuels: z.array(fuel).max(4),

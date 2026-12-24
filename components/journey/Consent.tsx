@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AGES, AREAS, GENDERS, type About } from "@/config/sharing";
+import { AGES, AREAS, CONSENT_VERSION, GENDERS, type About } from "@/config/sharing";
 import { useStore } from "@/store/store";
 import { Talk } from "./Journey";
 import { forgetShared } from "./sync";
@@ -19,7 +19,7 @@ function Pick<K extends keyof About>({ k, label, options }: { k: K; label: strin
 
 /** Asked once, plainly, before the result. The result is the same whichever they choose. */
 export function Consent({ onNext }: { onNext: () => void }) {
-  const consent = useStore((s) => s.share.consent), choose = useStore((s) => s.setConsent), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
+  const consent = useStore((s) => s.share.consent), current = useStore((s) => s.share.version === CONSENT_VERSION), choose = useStore((s) => s.setConsent), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
   const no = async () => {
     // Changing a yes to a no also removes what was sent.
     setBusy(true); setFailed(false);
@@ -27,7 +27,7 @@ export function Consent({ onNext }: { onNext: () => void }) {
     setBusy(false);
     if (gone) { choose("no"); onNext(); } else setFailed(true);
   };
-  if (consent === "yes") return (
+  if (consent === "yes" && current) return (
     <div>
       <Talk title="Thank you! A little about you?"><p>It shows who is affected most. Skip anything you like.</p></Talk>
       <div className="gp-do">
@@ -44,7 +44,7 @@ export function Consent({ onNext }: { onNext: () => void }) {
   );
   return (
     <div>
-      <Talk title="Can your answers help Nigeria?"><p>Feexet adds them to everyone else’s and uses the totals to push for better light, cooking, transport and waste. Never your name. You can delete them any time.</p></Talk>
+      <Talk title="Can your answers help Nigeria?"><p>Feexet adds them to everyone else’s and uses the totals to push for better light, cooking, transport and waste. To prove real people took part, we may show partners a list of first names and states, never with your answers. You can delete it all any time.</p></Talk>
       <div className="gp-do">
         <button type="button" className="gp-btn" onClick={() => choose("yes")}>Yes, share. I’m 18 or older</button>
         <button type="button" className="gp-btn gp-keep" disabled={busy} onClick={no}>No, keep them on my device</button>

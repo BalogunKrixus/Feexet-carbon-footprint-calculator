@@ -10,11 +10,11 @@ const SENT = "greenprint-sent";
 const read = (area: "localStorage" | "sessionStorage", k: string) => { try { return window[area].getItem(k) ?? undefined; } catch { return undefined; } };
 const source = () => read("sessionStorage", "gp-source");
 
-/** What leaves the device after a yes. The first name is never part of it. */
+/** What leaves the device after a yes. Typed names can hold anything, so the server tidies them. */
 export function payload(s: GreenPrintState): string | undefined {
-  const { state, householdSize, homeType } = s.profile;
-  if (s.share.consent !== "yes" || !s.share.key || !s.result || !homeType) return undefined;
-  return JSON.stringify({ key: s.share.key, consent: CONSENT_VERSION, source: source(), about: s.share.about, profile: { state, householdSize, homeType }, answers: s.answers, promises: s.plan.addedActions, checkIn: s.plan.checkIn });
+  const { firstName, state, householdSize, homeType } = s.profile;
+  if (s.share.consent !== "yes" || s.share.version !== CONSENT_VERSION || !s.share.key || !s.result || !homeType) return undefined;
+  return JSON.stringify({ key: s.share.key, consent: CONSENT_VERSION, source: source(), about: s.share.about, profile: { firstName, state, householdSize, homeType }, answers: s.answers, promises: s.plan.addedActions, checkIn: s.plan.checkIn });
 }
 
 /** Keeps the shared copy up to date. If the network drops, it tries again the next time anything changes or the app is opened. */

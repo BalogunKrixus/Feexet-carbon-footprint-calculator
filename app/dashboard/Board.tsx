@@ -9,6 +9,7 @@ import type { Act, Place } from "@/components/guide/cast";
 import type { CleanSweepRow, IndicatorId, Split, StateRow } from "@/lib/server/insights";
 import { margin } from "@/lib/stats";
 import { logout } from "./actions";
+import { People } from "./People";
 import { Bars, Card, Days, Pick, StateMap, Tips } from "./charts";
 import { HIDDEN, LOOK, SPLIT_LABEL, TOPICS, TOPIC_SPLITS, VIEWS, inOrder, isShare, lower, nameOf, num, pct, people, show, tonnes, topicOf, word, type Data, type Metric, type View } from "./view";
 import css from "./dashboard.module.css";
@@ -86,7 +87,7 @@ function StatesTable({ data, query, onOpen }: { data: Data; query: string; onOpe
       <div className={css.tools}>
         <label className={css.pick}><span>Find a state</span><input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Lagos" /></label>
         <Pick label="Facts" value={set} options={[["key", "Main problems"], ...TOPICS.map((t) => [t, t] as const)]} onChange={setSet} />
-        <span className={css.downloads}><a className={css.soft} href={`/dashboard/export?kind=states&${query}`}>Download states</a>{data.staff.role === "admin" && <a className={css.soft} href={`/dashboard/export?kind=responses&${query}`}>Download responses</a>}</span>
+        <span className={css.downloads}><a className={css.soft} href={`/dashboard/export?kind=states&${query}`}>Download states</a></span>
       </div>
       <div className={css.scroll}><table>
         <thead><tr>{head("state", "State")}{head("n", "People")}{head("kg", "Tonnes each")}{cols.map((c) => head(c.id, c.label))}{linked && <>{head("reports", "CleanSweep reports")}{head("resolved", "Resolved")}</>}</tr></thead>
@@ -123,7 +124,7 @@ const Facts = ({ items }: { items: { big: string; text: string }[] }) => <sectio
 
 export function Board({ data }: { data: Data }) {
   const router = useRouter(), params = useSearchParams(), [busy, start] = useTransition(), [metric, setMetric] = useState<Metric>("generator_no_solar");
-  const view: View = VIEWS.find((v) => v.id === params.get("view"))?.id ?? "overview", here = VIEWS.find((v) => v.id === view)!, f = data.filter, topic = TOPICS.find((t) => t.toLowerCase() === view);
+  const views = VIEWS.filter((v) => v.id !== "people" || data.staff.role === "admin"), view: View = views.find((v) => v.id === params.get("view"))?.id ?? "overview", here = VIEWS.find((v) => v.id === view)!, f = data.filter, topic = TOPICS.find((t) => t.toLowerCase() === view);
   const link = (patch: Record<string, string>) => { const p = new URLSearchParams(params.toString()); for (const [k, v] of Object.entries(patch)) if (v) p.set(k, v); else p.delete(k); return `/dashboard${p.size ? `?${p}` : ""}`; };
   const open = (v: View) => { window.history.pushState(null, "", link({ view: v === "overview" ? "" : v })); window.scrollTo(0, 0); };
   const filter = (patch: Record<string, string>) => start(() => router.push(link(patch), { scroll: false }));
@@ -153,6 +154,7 @@ export function Board({ data }: { data: Data }) {
     </>,
     states: () => <StatesTable data={data} query={query} onOpen={(s) => { filter({ state: s, view: "" }); window.scrollTo(0, 0); }} />,
     promises: () => <Promises data={data} />,
+    people: () => <People key={query} query={query} />,
     app: () => <>
       <Card title="How far new visits get" sub="Visits are not tied to a state or area, so only the period applies." topic="Transport"><Bars whole rows={data.steps.map((s) => ({ id: s.label, label: s.label, value: opened ? s.n / opened : 0, text: opened ? pct(s.n / opened) : "0", more: `${num(s.n)} visits` }))} /></Card>
       <Card title="Where visits come from" sub="All time." topic="Transport"><Bars rows={data.sources.map((s) => ({ id: s.source, label: s.source === "direct or unknown" ? "Direct or unknown" : s.source.replace(/^./, (c) => c.toUpperCase()), value: s.n, text: num(s.n) }))} /></Card>
@@ -172,7 +174,7 @@ export function Board({ data }: { data: Data }) {
       <div className={css.shell}>
         <aside className={css.side}>
           <a href="/dashboard" className={css.logo}><img src="/logo-white.svg" alt="GreenPrint dashboard" /></a>
-          <nav aria-label="Dashboard">{VIEWS.map((v) => <button key={v.id} type="button" aria-current={v.id === view ? "page" : undefined} onClick={() => open(v.id)}><Img n={v.art} />{v.label}</button>)}</nav>
+          <nav aria-label="Dashboard">{views.map((v) => <button key={v.id} type="button" aria-current={v.id === view ? "page" : undefined} onClick={() => open(v.id)}><Img n={v.art} />{v.label}</button>)}</nav>
           <form action={logout}><p><b>{data.staff.name}</b><span>{data.staff.role}</span></p><button>Sign out</button></form>
         </aside>
         <main className={css.main} aria-busy={busy}>
@@ -187,7 +189,7 @@ export function Board({ data }: { data: Data }) {
             {busy && <i className={css.loading} />}
           </header>
           <div className={css.body} data-busy={busy || undefined}>
-            {view !== "states" && <Hero key={view} finds={finds} demo={data.demo} />}
+            {view !== "states" && view !== "people" && <Hero key={view} finds={finds} demo={data.demo} />}
             {(topic ? topicBody : body[view])()}
             <p className={css.note}><b>Saying it right.</b> These people found the app and chose to share, so they are not a sample of all Nigerians. Say “of the people who took part”. The range from chance alone does not cover who chose to take part.</p>
           </div>

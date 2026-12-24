@@ -13,8 +13,10 @@ export default function Privacy() {
       <h2>On your device</h2>
       <p>Your name, answers, result and promises are saved in your browser so you can come back to them. “Start over” clears them.</p>
       <h2>Only if you say yes to sharing</h2>
-      <p>We store your state, the size and type of your home, your answers, the footprint worked out from them, and the promises you pick. If you choose to tell us, we also store your age group, gender, and whether you live in a city, town or village.</p>
-      <p>We never receive your name, phone number, email or exact location. Sharing is for people aged 18 and over.</p>
+      <p>We store your first name, your state, the size and type of your home, your answers, the footprint worked out from them, and the promises you pick. If you choose to tell us, we also store your age group, gender, and whether you live in a city, town or village.</p>
+      <p>We never ask for your surname, phone number, email or exact location. Sharing is for people aged 18 and over.</p>
+      <h2>Your first name</h2>
+      <p>We keep it to show that real people took part. A few Feexet admins can see a list of first names, states and the dates people shared. We may show that list to partners who check our numbers. It never shows anyone’s answers beside their name.</p>
       <h2>What it’s for</h2>
       <p>Feexet combines the answers into totals, such as how many homes in a state cook with firewood. We use these with governments, NGOs, foundations and other partners. In what we give partners, any group of fewer than 10 people is hidden.</p>
       <h2>Counting visits</h2>

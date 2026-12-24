@@ -34,7 +34,7 @@ export const TOPICS = ["Power", "Cooking", "Transport", "Waste"] as const;
 export const VIEWS = [
   { id: "overview", label: "Overview", art: "globe" }, { id: "power", label: "Power", art: "bulb" }, { id: "cooking", label: "Cooking", art: "gas" },
   { id: "transport", label: "Transport", art: "danfo" }, { id: "waste", label: "Waste", art: "binbag" }, { id: "states", label: "States", art: "traveller" },
-  { id: "promises", label: "Promises", art: "plant" }, { id: "app", label: "App use", art: "phone" },
+  { id: "promises", label: "Promises", art: "plant" }, { id: "app", label: "App use", art: "phone" }, { id: "people", label: "People and files", art: "notes" },
 ] as const satisfies readonly { id: string; label: string; art: Sprite }[];
 export type View = (typeof VIEWS)[number]["id"];
 

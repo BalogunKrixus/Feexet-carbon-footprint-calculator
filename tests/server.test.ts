@@ -7,7 +7,7 @@ import { Share } from "@/lib/share";
 import { checkPassword, hashPassword } from "@/lib/server/crypto";
 import { saveCleanSweep } from "@/lib/server/cleansweep";
 import { embeddedDb, migrate, postgresDb } from "@/lib/server/db";
-import { byState, cleansweep, csv, daily, funnel, margin, overall, promises, readFilter, responsesCsv, split, statesCsv } from "@/lib/server/insights";
+import { byState, cleansweep, csv, daily, funnel, margin, overall, people, peopleCsv, promises, promisesCsv, readFilter, responsesCsv, split, statesCsv } from "@/lib/server/insights";
 import { allow } from "@/lib/server/limit";
 import { forgetResponses, saveResponse } from "@/lib/server/responses";
 
@@ -27,13 +27,13 @@ const body = (i: number, state = "Lagos", over: Record<string, unknown> = {}) =>
 const save = (b: unknown) => saveResponse(db, Share.parse(b));
 const everyone = {};
 
-test("the server works out the footprint itself, and drops names and stale answers", async () => {
-  await save({ ...body(1), result: { kg: 1 }, profile: { ...body(1).profile, firstName: "Ada" } });
+test("the server works out the footprint itself, and drops stale answers and anything not agreed to", async () => {
+  await save({ ...body(1), result: { kg: 1 }, surname: "Obi", profile: { ...body(1).profile, firstName: " =Ada<b>  Ṣadé ", phone: "0800" } });
   const [r] = await db.query("select * from responses"), b = body(1);
   assert.equal(r.kg_total, calculate({ profile: { firstName: "", city: "", ...b.profile }, answers: b.answers } as never).kg);
   assert.equal(r.kg_total, ["power", "transport", "cooking", "food", "goods", "waste"].reduce((a, c) => a + (r[`kg_${c}`] as number), 0));
   assert.equal(r.car_fuel, null); assert.equal(r.solar, "inverter-only"); assert.equal(r.generator_litres, 9 * 52); assert.equal(r.solid_fuel, true);
-  assert.doesNotMatch(JSON.stringify(r), /Ada|test-key/);
+  assert.equal(r.first_name, "Adab Ṣadé"); assert.doesNotMatch(JSON.stringify(r), /Obi|0800|test-key/);
 });
 test("sending again updates one row, keeps check-ins, and only stores promises that exist and fit", async () => {
   await save({ ...body(1), checkIn: { led: "yes" } }); await save({ ...body(1), promises: ["led"] });
@@ -56,6 +56,14 @@ test("groups under 10 are hidden from everyone but admins, in pages and download
   assert.match(await statesCsv(db, everyone, false), /Lagos,hidden,,/); assert.ok((await promises(db, { state: "Lagos" }, false)).every((p) => p.n === null));
   const parts = await split(db, "waste", everyone, false); assert.equal(parts[0].share, 1);
   assert.doesNotMatch(await responsesCsv(db, everyone), /key_hash|[0-9a-f]{64}/);
+});
+test("the people list never carries answers, and the answers never carry names", async () => {
+  await save(body(1, "Lagos", { profile: { ...body(1).profile, firstName: "Ada" } })); await save(body(10, "Kano", { profile: { ...body(10, "Kano").profile, firstName: "!!!" } }));
+  const list = await people(db, everyone, "", 0), ada = await people(db, everyone, "aD", 0); assert.equal(list.total, 26); assert.equal(list.rows.length, 26);
+  assert.equal(ada.total, 1); assert.deepEqual(Object.keys(ada.rows[0]).sort(), ["name", "ref", "shared", "state"]); assert.equal((await people(db, everyone, "%", 0)).total, 0);
+  assert.equal((await people(db, { state: "Kano" }, "", 0)).total, 11); assert.equal((await people(db, everyone, "", 1)).rows.length, 0);
+  const names = await peopleCsv(db, everyone), answers = await responsesCsv(db, everyone); assert.match(names, /,Ada,Lagos,/); assert.doesNotMatch(names, /firewood|danfo/); assert.doesNotMatch(answers, /Ada|first_name/); assert.ok(!answers.includes(ada.rows[0].ref));
+  assert.match(await promisesCsv(db, everyone, false, (id) => `T-${id}`), /T-led,/); assert.match(csv(["a"], [["=1+1"], [-5]]), /'=1\+1\r\n-5/);
 });
 test("a small group never looks certain", () => { assert.ok(margin(1, 12) > 0.1); assert.ok(Math.abs(margin(0.5, 1000) - 0.031) < 0.001); });
 test("filters only accept known values", () => {
