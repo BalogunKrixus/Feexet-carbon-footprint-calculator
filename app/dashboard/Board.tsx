@@ -174,7 +174,7 @@ export function Board({ data }: { data: Data }) {
       <div className={css.shell}>
         <aside className={css.side}>
           <a href="/dashboard" className={css.logo}><img src="/logo-white.svg" alt="GreenPrint dashboard" /></a>
-          <nav aria-label="Dashboard">{views.map((v) => <button key={v.id} type="button" aria-current={v.id === view ? "page" : undefined} onClick={() => open(v.id)}><Img n={v.art} />{v.label}</button>)}</nav>
+          <nav aria-label="Dashboard">{views.map((v) => <button key={v.id} type="button" aria-current={v.id === view ? "page" : undefined} onClick={() => open(v.id)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={v.icon} /></svg>{v.label}</button>)}</nav>
           <form action={logout}><p><b>{data.staff.name}</b><span>{data.staff.role}</span></p><button>Sign out</button></form>
         </aside>
         <main className={css.main} aria-busy={busy}>

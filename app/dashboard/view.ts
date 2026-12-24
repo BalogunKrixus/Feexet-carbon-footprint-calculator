@@ -31,11 +31,18 @@ export const LOOK: Record<Topic, Look> = {
 };
 export const TOPICS = ["Power", "Cooking", "Transport", "Waste"] as const;
 
+/** The menu stays quiet so Patsy can be the one character on the page: plain line icons, drawn on a 24 by 24 grid. */
 export const VIEWS = [
-  { id: "overview", label: "Overview", art: "globe" }, { id: "power", label: "Power", art: "bulb" }, { id: "cooking", label: "Cooking", art: "gas" },
-  { id: "transport", label: "Transport", art: "danfo" }, { id: "waste", label: "Waste", art: "binbag" }, { id: "states", label: "States", art: "traveller" },
-  { id: "promises", label: "Promises", art: "plant" }, { id: "app", label: "App use", art: "phone" }, { id: "people", label: "People and files", art: "notes" },
-] as const satisfies readonly { id: string; label: string; art: Sprite }[];
+  { id: "overview", label: "Overview", icon: "M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z" },
+  { id: "power", label: "Power", icon: "M13 3 5 13.5h6L10 21l9-11h-6.5z" },
+  { id: "cooking", label: "Cooking", icon: "M12 3c.6 3.6 5.5 5.6 5.5 10.8a5.5 5.5 0 0 1-11 0c0-2.2 1-3.8 2.3-5 .2 1.7 1 2.7 2 3.2C10.3 8.8 10.6 5.5 12 3z" },
+  { id: "transport", label: "Transport", icon: "M5 5h14a1.5 1.5 0 0 1 1.5 1.5V17h-17V6.5A1.5 1.5 0 0 1 5 5zM3.5 11.5h17M6 17v2.5M18 17v2.5M7 14.3h1.5M15.5 14.3H17" },
+  { id: "waste", label: "Waste", icon: "M4 6.5h16M9 6.5V4h6v2.5M6 6.5 7 20h10l1-13.5M10 10.5v5.5M14 10.5v5.5" },
+  { id: "states", label: "States", icon: "M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 12.3a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6z" },
+  { id: "promises", label: "Promises", icon: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.3l2.8 2.8L16 9.6" },
+  { id: "app", label: "App use", icon: "M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3zM11 18h2" },
+  { id: "people", label: "People and files", icon: "M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.8 19.5c.3-3.3 2.9-5.2 6.2-5.2s5.9 1.9 6.2 5.2M15.5 4.8a3.5 3.5 0 0 1 0 6.4M17.5 14.7c2.1.7 3.5 2.3 3.7 4.8" },
+] as const;
 export type View = (typeof VIEWS)[number]["id"];
 
 export const SPLIT_LABEL: Record<Split, string> = { area: "Where they live", age_range: "Age", gender: "Gender", grid_hours: "Hours of light a day", generator: "Generator", solar: "Solar and inverters", cook_main: "Main cooking fuel", travel_mode: "How they get around", waste: "Where rubbish goes" };

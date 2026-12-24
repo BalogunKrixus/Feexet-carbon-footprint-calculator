@@ -8,8 +8,8 @@
 .side :focus-visible { outline-color: #FFCB4F; }
 .logo { padding: 0 10px; } .logo img { width: 160px; }
 .side nav { display: grid; gap: 4px; }
-.side nav button { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px 0 10px; border-radius: 24px; color: #D5E3EE; font-weight: 600; text-align: left; white-space: nowrap; transition: background-color .15s; }
-.side nav img { width: 32px; height: 32px; object-fit: contain; }
+.side nav button { display: flex; align-items: center; gap: 13px; min-height: 46px; padding: 0 14px 0 16px; border-radius: 23px; color: #D5E3EE; font-weight: 600; text-align: left; white-space: nowrap; transition: background-color .15s; }
+.side nav svg { flex: none; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .side nav button:hover { background: #ffffff14; } .side nav button[aria-current] { background: #FFCB4F; color: var(--ink); font-weight: 700; }
 .side form { margin-top: auto; padding: 14px 10px 0; border-top: 1px solid #ffffff26; } .side form b, .side form span { display: block; } .side form span { font-size: 13px; color: #D5E3EE; text-transform: capitalize; }
 .side form button { min-height: 44px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
@@ -85,7 +85,7 @@
 
 /* ───────── Smaller screens ───────── */
 @media (max-width: 1180px) { .bar { position: relative; } }
-@media (max-width: 1040px) { .shell { grid-template-columns: minmax(0, 1fr); } .side { position: sticky; z-index: 12; height: auto; flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 6px 14px; padding: 10px 14px; overflow: visible; } .logo { padding: 0; } .logo img { width: 134px; } .side nav { order: 3; width: calc(100% + 28px); margin: 0 -14px; padding: 2px 14px; display: flex; overflow-x: auto; scrollbar-width: none; } .side nav button { flex: none; min-height: 44px; padding: 0 14px 0 8px; gap: 7px; } .side nav img { width: 26px; height: 26px; } .side form { display: flex; align-items: center; gap: 12px; margin: 0; padding: 0; border: 0; } .side form span { display: none; } .bar { padding: 14px 18px; } .body { padding: 14px 18px 40px; } }
+@media (max-width: 1040px) { .shell { grid-template-columns: minmax(0, 1fr); } .side { position: sticky; z-index: 12; height: auto; flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 6px 14px; padding: 10px 14px; overflow: visible; } .logo { padding: 0; } .logo img { width: 134px; } .side nav { order: 3; width: calc(100% + 28px); margin: 0 -14px; padding: 2px 14px; display: flex; overflow-x: auto; scrollbar-width: none; } .side nav button { flex: none; min-height: 44px; padding: 0 16px 0 13px; gap: 8px; } .side nav svg { width: 19px; height: 19px; } .side form { display: flex; align-items: center; gap: 12px; margin: 0; padding: 0; border: 0; } .side form span { display: none; } .bar { padding: 14px 18px; } .body { padding: 14px 18px 40px; } }
 @media (max-width: 860px) { .body, .mapGrid { grid-template-columns: minmax(0, 1fr); } .factRow { grid-template-columns: 1fr 1fr; row-gap: 18px; } .factRow > div:nth-child(3) { border-left: 0; } .downloads { margin-left: 0; } .rank { max-height: 330px; } }
 @media (max-width: 640px) {
   .filters { width: 100%; display: grid; grid-template-columns: 1fr 1fr; } .filters .pick { padding-left: 13px; } .filters .pick select { flex: 1; width: 0; } .filters .text { justify-self: start; }
