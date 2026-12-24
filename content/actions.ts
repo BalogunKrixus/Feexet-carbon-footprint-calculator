@@ -37,14 +37,14 @@ const goodGrid = (f: Facts) => f.power.gridHoursPerDay === "half-day" || f.power
 const lagos = (f: Facts) => f.state === "Lagos", abuja = (f: Facts) => f.state.startsWith("FCT");
 const sunny = (f: Facts) => ["Kano", "Katsina", "Jigawa", "Kaduna", "Kebbi", "Sokoto", "Zamfara", "Borno", "Yobe", "Bauchi", "Gombe", "Adamawa", "Niger", "Plateau", "Nasarawa", "FCT (Abuja)"].includes(f.state);
 const fuelName = (f: Facts) => ({ charcoal: "charcoal", firewood: "firewood", kerosene: "kerosene", "gas-lpg": "gas", electric: "electricity" })[f.cooking.mainFuel ?? "gas-lpg"];
-const litres = (f: Facts) => ({ "a-few": "a few litres", "jerry-can": "a jerry can or two", "two-cans": "three jerry cans", drum: "a drum" })[f.power.generatorFuelPerWeek ?? "a-few"];
+const litres = (f: Facts) => ({ little: "a few litres", "a-few": "a small keg", "jerry-can": "a jerry can", "two-cans": "three jerry cans", drum: "a drum" })[f.power.generatorFuelPerWeek ?? "a-few"];
 const ac = (f: Facts) => f.power.cooling === "one-ac" || f.power.cooling === "several-ac";
 /** What is left if the main fuel's work moves to another fuel, never more than now. */
 const swapTo = (f: Facts, to: "gas-lpg" | "electric", share: number) => { const now = f.kg["cook-main"] || 1; return { "cook-main": Math.min(1, 1 - share + (share * fullYearCooking(to)) / f.people / now) }; };
 
 export const ACTIONS: Action[] = [
   /* ── Power ── */
-  { id: "gen-curfew", category: "power", when: "week", if: (f) => gen(f) && f.power.generatorFuelPerWeek !== "a-few", title: "Give your generator a bedtime",
+  { id: "gen-curfew", category: "power", when: "week", if: (f) => gen(f) && f.power.generatorFuelPerWeek !== "little", title: "Give your generator a bedtime",
     why: (f) => `It drinks about ${litres(f)} a week. Most of the night it is only carrying fans, a fridge and chargers.`,
     first: "Agree one time with everyone at home, and switch it off two hours earlier than usual from tonight.", cut: () => ({ gen: 0.75 }) },
   { id: "gen-size", category: "power", when: "months", if: (f) => bigGen(f) && f.power.generatorType !== "small-petrol", title: "Match the generator to the load",
@@ -135,7 +135,7 @@ export const ACTIONS: Action[] = [
   { id: "fewer-flights", category: "transport", when: "bigger", if: (f) => f.travel.flightsPerYear === "several", title: "Turn three trips into two longer ones",
     why: (f) => (f.travel.flightDestination === "beyond" ? "One long flight can put out more than months of life at home. This is where your biggest change is." : "Take-off burns the most fuel, so many short flights add up quickly."),
     first: "Plan the year’s travel in one sitting and combine what you can.", cut: () => ({ flights: 0.67 }) },
-  { id: "one-flight", category: "transport", when: "bigger", if: (f) => f.travel.flightsPerYear === "one-two", title: (f) => (f.travel.flightDestination === "nigeria" ? "Make one of those trips by road or rail" : "Make the next long trip count"),
+  { id: "one-flight", category: "transport", when: "bigger", if: (f) => (f.travel.flightsPerYear === "one" || f.travel.flightsPerYear === "two"), title: (f) => (f.travel.flightDestination === "nigeria" ? f.travel.flightsPerYear === "one" ? "Make that trip by road or rail next time" : "Make one of those trips by road or rail" : "Make the next long trip count"),
     why: (f) => (f.travel.flightDestination === "nigeria" ? "On routes a train or coach can cover, each seat puts out far less." : `One return trip ${f.travel.flightDestination === "beyond" ? "abroad can equal months of daily life" : "across Africa adds up fast"}. Going less often and staying longer is what helps.`),
     first: "Before you book, ask if a call could do the job this time.", cut: () => ({ flights: 0.6 }) },
 

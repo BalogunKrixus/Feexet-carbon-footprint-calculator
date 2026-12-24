@@ -30,6 +30,13 @@ test("homes share light and cooking, but not travel, food, shopping or rubbish",
   for (const id of ["car", "red-meat", "other-food", "clothes", "devices", "waste"]) near(kg(one, id), kg(five, id));
 });
 test("sharing a car divides it", () => near(kg(person({ transport: { ...transport, carShare: "two" } }), "car") * 2, kg(person({ transport }), "car")));
+test("ordinary Nigerian homes land near the national average of 1.7 tonnes", () => {
+  const common = { goods: { clothingSource: "mix", electronicsPerYear: "one-two" }, waste: { disposalMethod: "collected" }, food: { ...food, foodOrigin: "mostly-local" }, cooking: { ...cooking, secondaryFuels: [] } } satisfies Inputs["answers"];
+  const bus = { ...transport, mainMode: "danfo-brt", carFuelPerWeek: null, dailyDistance: "medium" } as const;
+  const city = calculate(person({ ...common, transport: bus, power: { ...power, generatorFuelPerWeek: "little" } }, 5)).tonnes;
+  const village = calculate(person({ ...common, transport: { ...bus, mainMode: "okada", dailyDistance: "short" }, food: { ...common.food, redMeatFrequency: "rarely" }, cooking: { ...cooking, secondaryFuels: [], mainFuel: "firewood", refillFrequency: "weekly", refillSize: "small" }, power: { ...power, hasGenerator: false, generatorType: "none", gridHoursPerDay: "almost-none" } }, 6)).tonnes;
+  assert.ok(city > 1.3 && city < 2, `city ${city}`); assert.ok(village > 0.8 && village < 1.5, `village ${village}`);
+});
 test("no answers means no invented emissions", () => assert.equal(calculate(person()).kg, 0));
 test("wood and charcoal factors match their published parts", () => {
   near(10 * FACTORS.emission.firewoodPerKg, 10 * (1.747 * 0.39 + 0.0156 * (0.3 * 27 + 0.004 * 273)));
@@ -41,11 +48,11 @@ function* everyone(): Generator<Inputs> {
   let i = 0;
   const pick = <T,>(xs: readonly T[], k: number) => xs[Math.floor(Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453)) % xs.length];
   for (; i < 6000; i++) {
-    const main = pick(["gas-lpg", "kerosene", "charcoal", "firewood", "electric"] as const, 1), second = pick(["gas-lpg", "charcoal", "firewood", "electric"] as const, 2), gen = pick(["none", "small-petrol", "mid-petrol", "large-diesel"] as const, 3), solar = pick([0, 25, 50, 75] as const, 4), mode = pick(["own-car", "ride-hail", "danfo-brt", "keke", "okada", "walk"] as const, 5), fl = pick(["none", "one-two", "several"] as const, 6);
+    const main = pick(["gas-lpg", "kerosene", "charcoal", "firewood", "electric"] as const, 1), second = pick(["gas-lpg", "charcoal", "firewood", "electric"] as const, 2), gen = pick(["none", "small-petrol", "mid-petrol", "large-diesel"] as const, 3), solar = pick([0, 25, 50, 75] as const, 4), mode = pick(["own-car", "ride-hail", "danfo-brt", "keke", "okada", "walk"] as const, 5), fl = pick(["none", "one", "two", "several"] as const, 6);
     yield { profile: { firstName: "Ada", state: pick(["Lagos", "Kano", "FCT (Abuja)", "Rivers", "Oyo"], 7), city: "Other", householdSize: 1 + (i % 12), homeType: pick(["room", "flat", "bungalow", "duplex"] as const, 8) }, answers: {
       cooking: { mainFuel: main, secondaryFuels: second === main || i % 3 ? [] : [second], refillFrequency: pick(["rarely", "monthly", "fortnightly", "weekly"] as const, 9), refillSize: pick(["small", "medium", "large"] as const, 10) },
-      power: { gridHoursPerDay: pick(["almost-none", "a-few", "half-day", "most-day"] as const, 11), hasGenerator: gen !== "none", generatorType: gen, generatorFuelPerWeek: pick(["a-few", "jerry-can", "two-cans", "drum"] as const, 12), hasSolarOrInverter: solar > 0, solarCoveragePercent: solar, hasBorehole: gen !== "none" && i % 2 === 0, cooling: pick(["fans", "one-ac", "several-ac"] as const, 13) },
-      transport: { mainMode: mode, carFuelPerWeek: mode === "own-car" ? pick(["light", "moderate", "heavy"] as const, 14) : null, carShare: pick(["alone", "two", "full"] as const, 15), dailyDistance: pick(["short", "medium", "long"] as const, 16), interstateFrequency: pick(["never", "sometimes", "often"] as const, 17), flightsPerYear: fl, flightDestination: fl === "none" ? undefined : pick(["nigeria", "africa", "beyond"] as const, 18) },
+      power: { gridHoursPerDay: pick(["almost-none", "a-few", "half-day", "most-day"] as const, 11), hasGenerator: gen !== "none", generatorType: gen, generatorFuelPerWeek: pick(["little", "a-few", "jerry-can", "two-cans", "drum"] as const, 12), hasSolarOrInverter: solar > 0, solarCoveragePercent: solar, hasBorehole: gen !== "none" && i % 2 === 0, cooling: pick(["fans", "one-ac", "several-ac"] as const, 13) },
+      transport: { mainMode: mode, carFuelPerWeek: mode === "own-car" ? pick(["light", "some", "moderate", "heavy"] as const, 14) : null, carShare: pick(["alone", "two", "full"] as const, 15), dailyDistance: pick(["short", "medium", "long"] as const, 16), interstateFrequency: pick(["never", "sometimes", "often"] as const, 17), flightsPerYear: fl, flightDestination: fl === "none" ? undefined : pick(["nigeria", "africa", "beyond"] as const, 18) },
       food: { redMeatFrequency: pick(["rarely", "few-week", "most-days"] as const, 19), foodOrigin: pick(["mostly-local", "mixed", "mostly-imported"] as const, 20), eatingOutFrequency: pick(["rarely", "sometimes", "often"] as const, 21) },
       goods: { clothingSource: pick(["mostly-new", "mix", "mostly-secondhand"] as const, 22), electronicsPerYear: pick(["none", "one-two", "several"] as const, 23) }, waste: { disposalMethod: pick(["collected", "dumped", "burned", "sorted"] as const, 24) },
     } };

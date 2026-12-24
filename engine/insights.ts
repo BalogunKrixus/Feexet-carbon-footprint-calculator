@@ -40,7 +40,7 @@ export function strengths({ profile, answers: { power: p, transport: t, cooking:
   add(p && !p.hasGenerator, 9, "No generator, so your nights are quiet and clean");
   add(p?.hasSolarOrInverter && (p.solarCoveragePercent ?? 0) >= 50, 10, "The sun already runs much of your home");
   add(p?.hasSolarOrInverter && p.solarCoveragePercent === 25, 6, "Solar already carries your fans and lights");
-  add(p?.hasGenerator && p.generatorFuelPerWeek === "a-few", 4, "You keep the generator for when you need it");
+  add(p?.hasGenerator && p.generatorFuelPerWeek === "little", 4, "You keep the generator for when you need it");
   add(t?.mainMode === "walk", 10, "You move on your own two feet");
   add(t?.mainMode === "danfo-brt", 9, "You share the road in a full bus");
   add(t?.mainMode === "keke" || t?.mainMode === "okada", 6, "You get around on very little fuel");
@@ -63,7 +63,7 @@ export function explain(line: Line, { profile, answers: a }: Input): string {
   const p = a.power, t = a.transport, c = a.cooking, f = a.food;
   switch (line.id) {
     case "gen": {
-      const l = FACTORS.bands.generatorLitresPerWeek[p?.generatorFuelPerWeek ?? "a-few"], d = p?.generatorType === "large-diesel";
+      const l = FACTORS.bands.generatorLitresPerWeek[p?.generatorFuelPerWeek ?? "little"], d = p?.generatorType === "large-diesel";
       return `About ${l} litres of ${d ? "diesel" : "petrol"} a week. Each litre becomes ${d ? "2.7" : "2.3"} kg of CO₂.${shared}`;
     }
     case "grid": return `${{ fans: "Lights, fans, TV and fridge", "one-ac": "Your AC, plus lights, TV and fridge", "several-ac": "Mostly your ACs" }[p?.cooling ?? "fans"]} for the hours you have light. About 80% of Nigeria’s grid runs on gas.${shared}`;

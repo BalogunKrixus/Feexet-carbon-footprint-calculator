@@ -4,7 +4,7 @@ export interface PowerAnswers {
   gridHoursPerDay: "almost-none" | "a-few" | "half-day" | "most-day";
   hasGenerator: boolean;
   generatorType: "none" | "small-petrol" | "mid-petrol" | "large-diesel";
-  generatorFuelPerWeek: "a-few" | "jerry-can" | "two-cans" | "drum";
+  generatorFuelPerWeek: "little" | "a-few" | "jerry-can" | "two-cans" | "drum";
   hasSolarOrInverter: boolean;
   solarCoveragePercent: 0 | 25 | 50 | 75;
   /** No longer asked. Kept so older saved answers still load. */
@@ -14,13 +14,13 @@ export interface PowerAnswers {
 
 export interface TransportAnswers {
   mainMode: "own-car" | "ride-hail" | "danfo-brt" | "keke" | "okada" | "walk";
-  carFuelPerWeek: "light" | "moderate" | "heavy" | null;
+  carFuelPerWeek: "light" | "some" | "moderate" | "heavy" | null;
   /** How many people the car usually carries. Only asked of drivers. */
   carShare?: "alone" | "two" | "full";
   /** Total distance on a normal day. Only asked of people who ride. */
   dailyDistance?: "short" | "medium" | "long";
   interstateFrequency: "never" | "sometimes" | "often";
-  flightsPerYear: "none" | "one-two" | "several";
+  flightsPerYear: "none" | "one" | "two" | "several";
   flightDestination?: "nigeria" | "africa" | "beyond";
 }
 

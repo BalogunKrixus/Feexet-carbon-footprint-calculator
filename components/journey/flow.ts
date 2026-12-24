@@ -11,7 +11,7 @@ type Answers = GreenPrintState["answers"];
 export type Category = "cooking" | "transport" | "food" | "power" | "goods" | "waste" | "profile";
 export interface Option { value: string; label: string; note?: string; art?: Sprite; patch: Record<string, unknown>; act: Act }
 export interface Question {
-  kind: "question"; id: string; place: Place; title: string; hint?: string; category: Category; act: Act;
+  kind: "question"; id: string; place: Place; title: string | ((a: Answers) => string); hint?: string; category: Category; act: Act;
   options: (a: Answers) => Option[]; selected: (a: Answers, s: GreenPrintState) => string | string[] | undefined; multi?: boolean; when?: (a: Answers) => boolean;
 }
 export interface Beat { kind: "beat"; id: string; place: Place; category: "cooking" | "transport" | "food" | "power"; next: string; big: (s: GreenPrintState) => string; unit: string; text: (s: GreenPrintState) => string }
@@ -29,6 +29,9 @@ const FUELS: { value: "gas-lpg" | "kerosene" | "charcoal" | "firewood" | "electr
   { value: "firewood", label: "Firewood", art: "wood", act: { pose: "cough", prop: "wood", fx: "smoke", say: "Cough! The smoke always finds me." } },
   { value: "electric", label: "Electric cooker", art: "electric", act: { pose: "stir", prop: "electric", fx: "steam", say: "No flame at all. Quick, before light goes." } },
 ];
+/** What to call the fuel in a sentence, so no question ever says "it". */
+const FUEL_WORD = { "gas-lpg": "cooking gas", kerosene: "kerosene", charcoal: "charcoal", firewood: "firewood", electric: "electricity" } as const;
+const fuelWord = (a: Answers) => FUEL_WORD[a.cooking?.mainFuel ?? "gas-lpg"];
 export const STOCK: Record<"gas-lpg" | "kerosene" | "charcoal" | "firewood", Sprite> = { "gas-lpg": "cylinder", kerosene: "keg", charcoal: "coalsack", firewood: "bundle" };
 
 /** The screens of the ending that you step through. */
@@ -43,10 +46,10 @@ export const STEPS: Step[] = [
   q({
     id: "home-type", place: "home", category: "profile", title: "And what kind of home is it?", act: { pose: "ready" },
     options: () => [
-      { value: "flat", label: "A flat", note: "In a block or estate", art: "flat", patch: {}, act: { pose: "wave", prop: "flat", at: "behind", say: "Hello, upstairs neighbours!" } },
-      { value: "room", label: "Room or self-contain", note: "In a shared building", art: "room", patch: {}, act: { pose: "delight", prop: "room", at: "behind", say: "Somebody to greet at every door. Nice." } },
-      { value: "bungalow", label: "A bungalow", note: "On its own plot", art: "bungalow", patch: {}, act: { pose: "proud", prop: "bungalow", at: "behind", say: "No stairs. My legs thank you." } },
-      { value: "duplex", label: "A duplex", note: "Detached, semi or terrace", art: "duplex", patch: {}, act: { pose: "present", prop: "duplex", at: "behind", say: "Upstairs and downstairs! Which room is mine?" } },
+      { value: "flat", label: "A flat", note: "In a block or estate", patch: {}, act: { pose: "wave", prop: "flat", at: "behind", say: "Hello, upstairs neighbours!" } },
+      { value: "room", label: "Room or self-contain", note: "In a shared building", patch: {}, act: { pose: "delight", prop: "room", at: "behind", say: "Somebody to greet at every door. Nice." } },
+      { value: "bungalow", label: "A bungalow", note: "On its own plot", patch: {}, act: { pose: "proud", prop: "bungalow", at: "behind", say: "No stairs. My legs thank you." } },
+      { value: "duplex", label: "A duplex", note: "Detached, semi or terrace", patch: {}, act: { pose: "present", prop: "duplex", at: "behind", say: "Upstairs and downstairs! Which room is mine?" } },
     ],
     selected: (_, s) => s.profile.homeType,
   }),
@@ -56,23 +59,23 @@ export const STEPS: Step[] = [
     options: () => FUELS.map((f) => ({ ...f, patch: { mainFuel: f.value } })), selected: (a) => a.cooking?.mainFuel,
   }),
   q({
-    id: "cook-also", place: "kitchen", category: "cooking", title: "Do you ever cook with anything else?", hint: "Pick all that you use, or none.", multi: true, act: { pose: "think" },
+    id: "cook-also", place: "kitchen", category: "cooking", title: (a) => `Apart from ${fuelWord(a)}, what else do you cook with?`, hint: "Pick all that you use, or none.", multi: true, act: { pose: "think" },
     options: (a) => FUELS.filter((f) => f.value !== a.cooking?.mainFuel).map((f) => ({ ...f, patch: {}, act: { ...f.act, say: undefined } })), selected: (a) => a.cooking?.secondaryFuels ?? [],
   }),
   q({
-    id: "cook-refill", place: "kitchen", category: "cooking", title: "How often do you buy more of it?", act: { pose: "think" }, when: (a) => !!stocked(a),
+    id: "cook-refill", place: "kitchen", category: "cooking", title: (a) => (a.cooking?.mainFuel === "gas-lpg" ? "How often do you refill your cooking gas?" : `How often do you buy ${fuelWord(a)}?`), act: { pose: "think" }, when: (a) => !!stocked(a),
     options: (a) => {
       const prop = STOCK[stocked(a) ?? "gas-lpg"];
       return [
         { value: "rarely", label: "Every few months", patch: { refillFrequency: "rarely" }, act: { pose: "lift", prop, at: "hands", size: 0.7, say: "Easy. I can hold this all day." } },
         { value: "monthly", label: "Once a month", patch: { refillFrequency: "monthly" }, act: { pose: "lift", prop, at: "hands", say: "One a month. Not too bad." } },
-        { value: "fortnightly", label: "Every two weeks", patch: { refillFrequency: "fortnightly" }, act: { pose: "strain", prop, at: "hands", count: 2, say: "Two a month… my arms!" } },
-        { value: "weekly", label: "Every week", patch: { refillFrequency: "weekly" }, act: { pose: "strain", prop, at: "hands", count: 3, say: "Every week?! Somebody help me!" } },
+        { value: "fortnightly", label: "Every two weeks", patch: { refillFrequency: "fortnightly" }, act: { pose: "strain", prop, at: "hands", size: 1.15, say: "Two a month… my arms!" } },
+        { value: "weekly", label: "Every week", patch: { refillFrequency: "weekly" }, act: { pose: "strain", prop, at: "hands", size: 1.3, say: "Every week?! Somebody help me!" } },
       ];
     }, selected: (a) => a.cooking?.refillFrequency,
   }),
   q({
-    id: "cook-size", place: "kitchen", category: "cooking", title: "And how much do you buy each time?", act: { pose: "ready" }, when: (a) => !!stocked(a),
+    id: "cook-size", place: "kitchen", category: "cooking", title: (a) => `How much ${fuelWord(a)} do you ${a.cooking?.mainFuel === "gas-lpg" ? "refill" : "buy"} each time?`, act: { pose: "ready" }, when: (a) => !!stocked(a),
     options: (a) => {
       const f = stocked(a) ?? "gas-lpg", prop = STOCK[f];
       const names = { "gas-lpg": ["5 or 6 kg", "12.5 kg", "25 kg or more"], kerosene: ["A few litres", "About 5 litres", "10 litres or more"], charcoal: ["A small nylon", "Half a bag", "A full bag"], firewood: ["A small bundle", "A big bundle", "A cart load"] }[f];
@@ -99,27 +102,28 @@ export const STEPS: Step[] = [
   q({
     id: "ride", place: "road", category: "transport", title: "Off we go! How do you get around most days?", act: { pose: "walk" },
     options: () => [
-      { value: "own-car", label: "My own car", art: "car", patch: { mainMode: "own-car" }, act: { pose: "car", fx: "drive", say: "Seat belts on!" } },
-      { value: "ride-hail", label: "Bolt, Uber or inDrive", art: "taxi", patch: { mainMode: "ride-hail", carFuelPerWeek: null }, act: { pose: "taxi", fx: "drive", say: "Driver, I’m at the junction. I’m the round one." } },
-      { value: "danfo-brt", label: "Danfo or BRT", art: "danfo", patch: { mainMode: "danfo-brt", carFuelPerWeek: null }, act: { pose: "danfo", fx: "drive", say: "Hold on! He no dey wait!" } },
-      { value: "keke", label: "Keke", art: "keke", patch: { mainMode: "keke", carFuelPerWeek: null }, act: { pose: "keke", fx: "drive", say: "Small engine, big spirit." } },
-      { value: "okada", label: "Okada", art: "okada", patch: { mainMode: "okada", carFuelPerWeek: null }, act: { pose: "okada", fx: "drive", say: "Helmet first. Now hold me tight!" } },
-      { value: "walk", label: "I mostly walk", art: "walk", patch: { mainMode: "walk", carFuelPerWeek: null }, act: { pose: "walk", fx: "stroll", say: "This is what these legs are for!" } },
+      { value: "own-car", label: "My own car", patch: { mainMode: "own-car" }, act: { pose: "car", fx: "drive", say: "Seat belts on!" } },
+      { value: "ride-hail", label: "Bolt, Uber or inDrive", patch: { mainMode: "ride-hail", carFuelPerWeek: null }, act: { pose: "taxi", fx: "drive", say: "Driver, I’m at the junction. I’m the round one." } },
+      { value: "danfo-brt", label: "Danfo or BRT", patch: { mainMode: "danfo-brt", carFuelPerWeek: null }, act: { pose: "danfo", fx: "drive", say: "Hold on! He no dey wait!" } },
+      { value: "keke", label: "Keke", patch: { mainMode: "keke", carFuelPerWeek: null }, act: { pose: "keke", fx: "drive", say: "Small engine, big spirit." } },
+      { value: "okada", label: "Okada", patch: { mainMode: "okada", carFuelPerWeek: null }, act: { pose: "okada", fx: "drive", say: "Helmet first. Now hold me tight!" } },
+      { value: "walk", label: "I mostly walk", patch: { mainMode: "walk", carFuelPerWeek: null }, act: { pose: "walk", fx: "stroll", say: "This is what these legs are for!" } },
     ], selected: (a) => a.transport?.mainMode,
   }),
   q({
-    id: "car-fuel", place: "road", category: "transport", title: "How much petrol does your car drink in a week?", act: { pose: "car" }, when: (a) => a.transport?.mainMode === "own-car",
+    id: "car-fuel", place: "road", category: "transport", title: "How much petrol does your car use in a week?", act: { pose: "car" }, when: (a) => a.transport?.mainMode === "own-car",
     options: () => [
-      { value: "light", label: "Under 15 litres", patch: { carFuelPerWeek: "light" }, act: { pose: "lift", prop: "keg", at: "hands", size: 0.8, say: "It only sips. Good car." } },
-      { value: "moderate", label: "15 to 35 litres", patch: { carFuelPerWeek: "moderate" }, act: { pose: "strain", prop: "keg", at: "hands", count: 2, say: "It’s thirsty, this one." } },
-      { value: "heavy", label: "Over 35 litres", patch: { carFuelPerWeek: "heavy" }, act: { pose: "strain", prop: "keg", at: "hands", count: 3, say: "Is it a car or a camel?" } },
+      { value: "light", label: "Under 10 litres", patch: { carFuelPerWeek: "light" }, act: { pose: "lift", prop: "keg", at: "hands", size: 0.8, say: "It only sips. Good car." } },
+      { value: "some", label: "10 to 20 litres", patch: { carFuelPerWeek: "some" }, act: { pose: "lift", prop: "keg", at: "hands", say: "A keg a week. Not bad." } },
+      { value: "moderate", label: "20 to 40 litres", patch: { carFuelPerWeek: "moderate" }, act: { pose: "strain", prop: "keg", at: "hands", size: 1.2, say: "It’s thirsty, this one." } },
+      { value: "heavy", label: "Over 40 litres", patch: { carFuelPerWeek: "heavy" }, act: { pose: "strain", prop: "keg", at: "hands", size: 1.45, say: "Is it a car or a camel?" } },
     ], selected: (a) => a.transport?.carFuelPerWeek ?? undefined,
   }),
   q({
     id: "car-share", place: "road", category: "transport", title: "Who’s usually in the car with you?", act: { pose: "car" }, when: (a) => a.transport?.mainMode === "own-car",
     options: () => [
       { value: "alone", label: "Just me", patch: { carShare: "alone" }, act: { pose: "car", fx: "drive", say: "Me, the radio and the traffic." } },
-      { value: "two", label: "One other person", patch: { carShare: "two" }, act: { pose: "car", fx: "drive", friends: 1, say: "Good. Somebody to gist with." } },
+      { value: "two", label: "One other person", patch: { carShare: "two" }, act: { pose: "cartwo", fx: "drive", say: "Good. Somebody to gist with." } },
       { value: "full", label: "The car is full", patch: { carShare: "full" }, act: { pose: "carfull", fx: "drive", say: "Squeeze in, everybody!" } },
     ], selected: (a) => a.transport?.carShare,
   }),
@@ -143,11 +147,12 @@ export const STEPS: Step[] = [
     ], selected: (a) => a.transport?.interstateFrequency,
   }),
   q({
-    id: "flights", place: "road", category: "transport", title: "Any flights in the last year?", hint: "Going and coming back counts as one.", act: { pose: "present", prop: "plane", at: "sky" },
+    id: "flights", place: "road", category: "transport", title: "How many times did you fly in the last year?", hint: "Going and coming back counts as one.", act: { pose: "plane", fx: "fly" },
     options: () => [
-      { value: "none", label: "None", patch: { flightsPerYear: "none", flightDestination: undefined }, act: { pose: "ready", say: "Feet on the ground. I like it here." } },
-      { value: "one-two", label: "One or two", patch: { flightsPerYear: "one-two" }, act: { pose: "plane", fx: "fly", say: "Wheeeee!" } },
-      { value: "several", label: "Three or more", patch: { flightsPerYear: "several" }, act: { pose: "plane", fx: "fly", count: 3, say: "The pilot knows you by name!" } },
+      { value: "none", label: "I didn’t fly", patch: { flightsPerYear: "none", flightDestination: undefined }, act: { pose: "ready", say: "Feet on the ground. I like it here." } },
+      { value: "one", label: "Once", patch: { flightsPerYear: "one" }, act: { pose: "plane", fx: "fly", say: "Wheeeee!" } },
+      { value: "two", label: "Twice", patch: { flightsPerYear: "two" }, act: { pose: "plane", fx: "fly", say: "There and back, there and back." } },
+      { value: "several", label: "Three times or more", patch: { flightsPerYear: "several" }, act: { pose: "plane", fx: "fly", say: "The pilot knows you by name!" } },
     ], selected: (a) => a.transport?.flightsPerYear,
   }),
   q({
@@ -175,17 +180,17 @@ export const STEPS: Step[] = [
   q({
     id: "meat", place: "market", category: "food", title: "How often do you eat beef or goat?", act: { pose: "eat" },
     options: () => [
-      { value: "rarely", label: "Once a month or less", art: "beans", patch: { redMeatFrequency: "rarely" }, act: { pose: "thumbs", prop: "beans", say: "Beans and dodo. You have taste." } },
-      { value: "few-week", label: "A few times a week", art: "eat", patch: { redMeatFrequency: "few-week" }, act: { pose: "eat", say: "Leave one piece for me!" } },
-      { value: "most-days", label: "Most days", art: "beef", patch: { redMeatFrequency: "most-days" }, act: { pose: "delight", prop: "beef", size: 1.25, say: "No meat, no meal. I hear you." } },
+      { value: "rarely", label: "Once a month or less", patch: { redMeatFrequency: "rarely" }, act: { pose: "thumbs", prop: "beans", say: "Beans and dodo. You have taste." } },
+      { value: "few-week", label: "A few times a week", patch: { redMeatFrequency: "few-week" }, act: { pose: "eat", say: "Leave one piece for me!" } },
+      { value: "most-days", label: "Most days", patch: { redMeatFrequency: "most-days" }, act: { pose: "delight", prop: "beef", size: 1.25, say: "No meat, no meal. I hear you." } },
     ], selected: (a) => a.food?.redMeatFrequency,
   }),
   q({
     id: "origin", place: "market", category: "food", title: "Where does most of your food come from?", act: { pose: "basket" },
     options: () => [
-      { value: "mostly-local", label: "The local market", art: "basket", patch: { foodOrigin: "mostly-local" }, act: { pose: "basket", say: "Fresh! Still has soil on it." } },
-      { value: "mixed", label: "A bit of both", art: "shopbag", patch: { foodOrigin: "mixed" }, act: { pose: "basket", prop: "shopbag", size: 0.8, say: "Yam here, cereal there." } },
-      { value: "mostly-imported", label: "Supermarket, mostly imported", art: "globe", patch: { foodOrigin: "mostly-imported" }, act: { pose: "present", prop: "globe", say: "This apple has travelled more than me." } },
+      { value: "mostly-local", label: "The local market", patch: { foodOrigin: "mostly-local" }, act: { pose: "basket", say: "Fresh! Still has soil on it." } },
+      { value: "mixed", label: "A bit of both", patch: { foodOrigin: "mixed" }, act: { pose: "basket", prop: "shopbag", size: 0.8, say: "Yam here, cereal there." } },
+      { value: "mostly-imported", label: "Supermarket, mostly imported", patch: { foodOrigin: "mostly-imported" }, act: { pose: "present", prop: "globe", say: "This apple has travelled more than me." } },
     ], selected: (a) => a.food?.foodOrigin,
   }),
   q({
@@ -197,19 +202,19 @@ export const STEPS: Step[] = [
     ], selected: (a) => a.food?.eatingOutFrequency,
   }),
   q({
-    id: "clothes", place: "market", category: "goods", title: "And your clothes? Where are they from?", act: { pose: "ready" },
+    id: "clothes", place: "market", category: "goods", title: "Where do your clothes mostly come from?", act: { pose: "ready" },
     options: () => [
-      { value: "mostly-secondhand", label: "Okrika or passed down", art: "thrift", patch: { clothingSource: "mostly-secondhand" }, act: { pose: "thrift", say: "One of one. Nobody else has this shirt!" } },
-      { value: "mix", label: "A mix", art: "clothes", patch: { clothingSource: "mix" }, act: { pose: "thumbs", prop: "clothes", say: "Something old, something new." } },
-      { value: "mostly-new", label: "Mostly brand new", art: "shopper", patch: { clothingSource: "mostly-new" }, act: { pose: "shopper", say: "Fresh from the shop. No pictures, please." } },
+      { value: "mostly-secondhand", label: "Okrika or passed down", patch: { clothingSource: "mostly-secondhand" }, act: { pose: "thrift", say: "One of one. Nobody else has this shirt!" } },
+      { value: "mix", label: "A mix", patch: { clothingSource: "mix" }, act: { pose: "thumbs", prop: "clothes", say: "Something old, something new." } },
+      { value: "mostly-new", label: "Mostly brand new", patch: { clothingSource: "mostly-new" }, act: { pose: "shopper", say: "Fresh from the shop. No pictures, please." } },
     ], selected: (a) => a.goods?.clothingSource,
   }),
   q({
-    id: "devices", place: "market", category: "goods", title: "Did you get any new gadgets this year?", hint: "Phones, TVs, laptops, fridges.", act: { pose: "selfie" },
+    id: "devices", place: "market", category: "goods", title: "How many new gadgets did you get this year?", hint: "Phones, TVs, laptops, fridges.", act: { pose: "selfie" },
     options: () => [
       { value: "none", label: "None", patch: { electronicsPerYear: "none" }, act: { pose: "proud", say: "If it works, it works!" } },
       { value: "one-two", label: "One or two", patch: { electronicsPerYear: "one-two" }, act: { pose: "selfie", say: "New camera. Say cheese!" } },
-      { value: "several", label: "Three or more", patch: { electronicsPerYear: "several" }, act: { pose: "shock", prop: "phone", count: 2, say: "Where are we going to plug all these?" } },
+      { value: "several", label: "Three or more", patch: { electronicsPerYear: "several" }, act: { pose: "shock", prop: "phone", say: "Where are we going to plug all these?" } },
     ], selected: (a) => a.goods?.electronicsPerYear,
   }),
   {
@@ -217,12 +222,12 @@ export const STEPS: Step[] = [
     big: (s) => formatKg(categoryKg(s, "food")),
     text: (s) => {
       const m = s.answers.food?.redMeatFrequency;
-      return m === "rarely" ? "Going easy on beef and goat keeps this low. What’s left is mostly staples, oil and vegetables." : m === "few-week" ? "Beef and goat are a big part of this, even a few times a week. Fish, chicken, eggs and beans carry far less." : "Beef and goat do most of the work here. Fish, chicken, eggs and beans carry far less.";
+      return m === "rarely" ? "Going easy on beef and goat keeps this low. What’s left is mostly staples, oil and vegetables." : m === "few-week" ? "Beef and goat make up about a third of this, even a few times a week. Fish, chicken, eggs and beans carry far less." : "Beef and goat make up nearly half of this. Fish, chicken, eggs and beans carry far less.";
     },
   },
 
   q({
-    id: "grid", place: "power", category: "power", title: "Night already. How many hours of light do you get in a day?", act: { pose: "lantern" },
+    id: "grid", place: "power", category: "power", title: "Night already. How many hours does NEPA give you light in a day?", act: { pose: "lantern" },
     options: () => [
       { value: "almost-none", label: "Almost none", note: "0 to 2 hours", patch: { gridHoursPerDay: "almost-none" }, act: { pose: "lantern", say: "It’s fine. I’m not scared. Are you scared?" } },
       { value: "a-few", label: "A few hours", note: "2 to 5 hours", patch: { gridHoursPerDay: "a-few" }, act: { pose: "shock", say: "Quick! Charge everything!" } },
@@ -233,27 +238,28 @@ export const STEPS: Step[] = [
   q({
     id: "cooling", place: "power", category: "power", title: "Phew. How do you keep cool at home?", act: { pose: "hot" },
     options: () => [
-      { value: "fans", label: "Fans or open windows", art: "breeze", patch: { cooling: "fans" }, act: { pose: "breeze", say: "Ahhh. Don’t let it rotate." } },
-      { value: "one-ac", label: "One AC", art: "ac", patch: { cooling: "one-ac" }, act: { pose: "delight", prop: "ac", at: "sky", say: "Everybody, into this one room!" } },
-      { value: "several-ac", label: "Two ACs or more", art: "cold", patch: { cooling: "several-ac" }, act: { pose: "cold", prop: "ac", at: "sky", say: "It’s j-j-just perfect." } },
+      { value: "fans", label: "Fans or open windows", patch: { cooling: "fans" }, act: { pose: "breeze", say: "Ahhh. Don’t let it rotate." } },
+      { value: "one-ac", label: "One AC", patch: { cooling: "one-ac" }, act: { pose: "delight", prop: "ac", at: "sky", say: "Everybody, into this one room!" } },
+      { value: "several-ac", label: "Two ACs or more", patch: { cooling: "several-ac" }, act: { pose: "cold", prop: "ac", at: "sky", say: "It’s j-j-just perfect." } },
     ], selected: (a) => a.power?.cooling,
   }),
   q({
-    id: "gen", place: "power", category: "power", title: "Ah, they’ve taken light! What do you put on?", act: { pose: "shock" },
+    id: "gen", place: "power", category: "power", title: "Ah, they’ve taken light! Which generator do you put on?", act: { pose: "shock" },
     options: () => [
-      { value: "none", label: "No generator", art: "lantern", patch: { hasGenerator: false, generatorType: "none", generatorFuelPerWeek: "a-few" }, act: { pose: "sleep", say: "So peaceful. Good night…" } },
-      { value: "small-petrol", label: "I pass my neighbour", note: "Small petrol", art: "gen1", patch: { hasGenerator: true, generatorType: "small-petrol" }, act: { pose: "noise", prop: "gen1", size: 0.8, fx: "smoke", say: "WHAT? I CAN’T HEAR YOU!" } },
-      { value: "mid-petrol", label: "Midsize petrol", art: "gen2", patch: { hasGenerator: true, generatorType: "mid-petrol" }, act: { pose: "noise", prop: "gen2", fx: "smoke", say: "MY WHOLE BODY IS SHAKING!" } },
-      { value: "large-diesel", label: "Big diesel", art: "gen3", patch: { hasGenerator: true, generatorType: "large-diesel" }, act: { pose: "noise", prop: "gen3", size: 1.2, fx: "smoke", say: "IS THAT A GEN OR A LORRY?" } },
+      { value: "none", label: "I don’t have one", patch: { hasGenerator: false, generatorType: "none", generatorFuelPerWeek: "little" }, act: { pose: "sleep", say: "So peaceful. Good night…" } },
+      { value: "small-petrol", label: "I pass my neighbour", note: "Small petrol", patch: { hasGenerator: true, generatorType: "small-petrol" }, act: { pose: "noise", prop: "gen1", size: 0.8, fx: "smoke", say: "WHAT? I CAN’T HEAR YOU!" } },
+      { value: "mid-petrol", label: "Midsize petrol", patch: { hasGenerator: true, generatorType: "mid-petrol" }, act: { pose: "noise", prop: "gen2", fx: "smoke", say: "MY WHOLE BODY IS SHAKING!" } },
+      { value: "large-diesel", label: "Big diesel", patch: { hasGenerator: true, generatorType: "large-diesel" }, act: { pose: "noise", prop: "gen3", size: 1.2, fx: "smoke", say: "IS THAT A GEN OR A LORRY?" } },
     ], selected: (a) => a.power?.generatorType,
   }),
   q({
-    id: "gen-fuel", place: "power", category: "power", title: "How much fuel does it take in a week?", act: { pose: "worry" }, when: (a) => !!a.power?.hasGenerator,
+    id: "gen-fuel", place: "power", category: "power", title: (a) => `How much ${a.power?.generatorType === "large-diesel" ? "diesel" : "petrol"} does your generator use in a week?`, act: { pose: "worry" }, when: (a) => !!a.power?.hasGenerator,
     options: () => [
-      { value: "a-few", label: "Under 10 litres", patch: { generatorFuelPerWeek: "a-few" }, act: { pose: "lift", prop: "bottle", at: "hands", size: 0.8, say: "Only when you really need it." } },
-      { value: "jerry-can", label: "10 to 40 litres", patch: { generatorFuelPerWeek: "jerry-can" }, act: { pose: "lift", prop: "keg", at: "hands", count: 2, say: "To the filling station, again." } },
-      { value: "two-cans", label: "40 to 80 litres", patch: { generatorFuelPerWeek: "two-cans" }, act: { pose: "strain", prop: "keg", at: "hands", count: 3, say: "My back! My back!" } },
-      { value: "drum", label: "A drum or more", note: "Over 80 litres", patch: { generatorFuelPerWeek: "drum" }, act: { pose: "strain", prop: "drum", at: "hands", size: 1.2, say: "Can I… put this down… now?" } },
+      { value: "little", label: "Under 5 litres", patch: { generatorFuelPerWeek: "little" }, act: { pose: "lift", prop: "bottle", at: "hands", size: 0.8, say: "Only when you really need it." } },
+      { value: "a-few", label: "5 to 15 litres", patch: { generatorFuelPerWeek: "a-few" }, act: { pose: "lift", prop: "keg", at: "hands", size: 0.8, say: "A small keg. I can manage." } },
+      { value: "jerry-can", label: "15 to 40 litres", patch: { generatorFuelPerWeek: "jerry-can" }, act: { pose: "lift", prop: "keg", at: "hands", say: "To the filling station, again." } },
+      { value: "two-cans", label: "40 to 80 litres", patch: { generatorFuelPerWeek: "two-cans" }, act: { pose: "strain", prop: "keg", at: "hands", size: 1.3, say: "My back! My back!" } },
+      { value: "drum", label: "Over 80 litres", patch: { generatorFuelPerWeek: "drum" }, act: { pose: "strain", prop: "drum", at: "hands", size: 1.2, say: "Can I… put this down… now?" } },
     ], selected: (a) => a.power?.generatorFuelPerWeek,
   }),
   q({

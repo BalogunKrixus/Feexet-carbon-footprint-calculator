@@ -9,13 +9,13 @@ export interface Act {
   pose: Sprite; prop?: Sprite;
   /** Where the thing goes. In his hands means over his head. */
   at?: "beside" | "hands" | "behind" | "sky";
-  size?: number; count?: 1 | 2 | 3; friends?: number;
+  size?: number;
   fx?: "smoke" | "steam" | "drive" | "stroll" | "fly" | "glow";
   say?: string;
 }
 
 /** Pictures drawn smaller or larger than life on their sheet, brought back to his scale. */
-export const SCALE: Partial<Record<Sprite, number>> = { car: 1.12, carfull: 1.12, taxi: 1.12, danfo: 1.02, keke: 1.12, okada: 1.05, bus: 0.98, plane: 0.9, sunbathe: 1.05, thrift: 1.04 };
+export const SCALE: Partial<Record<Sprite, number>> = { car: 1.12, cartwo: 1.12, carfull: 1.12, taxi: 1.12, danfo: 1.02, keke: 1.12, okada: 1.05, bus: 0.98, plane: 0.9, sunbathe: 1.05, thrift: 1.04 };
 export const FRIENDS: Sprite[] = ["friend-1", "friend-2", "friend-4", "friend-3", "friend-6", "friend-5"];
 
 export type Sprite = keyof typeof CAST;
@@ -36,6 +36,7 @@ export const CAST = {
   bus: [517, 344],
   car: [370, 321],
   carfull: [436, 366],
+  cartwo: [436, 297],
   clothes: [426, 412],
   cloud: [497, 319],
   coal: [335, 433],

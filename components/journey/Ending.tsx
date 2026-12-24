@@ -8,7 +8,6 @@ import { adviceFor, withPromises, type Advice } from "@/engine/recommend";
 import { explain, fairShare, headline, picture, strengths, trees } from "@/engine/insights";
 import { openReport } from "@/engine/report";
 import type { Act } from "@/components/guide/cast";
-import { Img } from "@/components/guide/Stage";
 import { BuiltBy } from "@/components/Logo";
 import { formatKg } from "./format";
 import { ShareCard } from "./ShareCard";
@@ -43,7 +42,7 @@ export function Compare({ result: r, onNext }: Props) {
   const marks = ([["You", r.tonnes], ["Average Nigerian", b.nigeria], ["2030 goal", b.target2030], ["World average", b.world]] as [string, number][]).sort((x, y) => x[1] - y[1]), max = marks[3][1];
   return (
     <div>
-      <Talk title={`It’s ${fairShare(r)}`}><p>{inside ? "You’re inside the goal. Let’s keep it that way." : "Don’t worry. We can bring it down together."}</p></Talk>
+      <Talk title={`It’s ${fairShare(r)}`}><p>{inside ? "You’re inside the goal. Let’s keep it that way." : "The Nigerian average is low because many homes have no car, generator or AC. We can bring yours down together."}</p></Talk>
       <div className="gp-do">
         <ul className="gp-ladder gp-card-white" aria-label="Tonnes of carbon a year">
           {marks.map(([label, v], i) => <li key={label} data-me={label === "You" || undefined}><span>{label}</span><i><motion.b initial={{ scaleX: 0 }} animate={{ scaleX: v / max }} transition={{ duration: 0.8, delay: 0.25 + i * 0.12, ease: [0.2, 0.7, 0.2, 1] }} /></i><strong>{v.toFixed(1)}</strong></li>)}
@@ -78,7 +77,7 @@ export function Parts({ state, result: r, onNext, onAct }: Props & { onAct: (a: 
         <div className="gp-tiles">
           {r.categories.map((c) => (
             <button type="button" key={c.category} aria-pressed={open === c.category} data-on={open === c.category || undefined} onClick={() => { setOpen(c.category); onAct(PART[c.category]); }}>
-              <span aria-hidden="true"><Img n={PART[c.category].prop ?? PART[c.category].pose} /></span><span><b>{c.label}</b><small>{formatKg(c.kg)}</small></span>
+              <b>{c.label}</b><small>{formatKg(c.kg)}</small><i aria-hidden="true"><em style={{ width: `${Math.max(3, c.share)}%` }} /></i>
             </button>
           ))}
         </div>

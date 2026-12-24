@@ -13,7 +13,7 @@ const METHOD: [string, string, string][] = [
   ["Firewood and charcoal", `${FACTORS.emission.firewoodPerKg} and ${FACTORS.emission.charcoalPerKg} kg a kg`, "IPCC 2006 factors, with 39% of Nigeria’s wood cut faster than it regrows (UNFCCC CDM report, 2024)"],
   ["Flights", `${FACTORS.emission.flightPerKm} kg a km`, "UK Government conversion factors 2023, short-haul economy, including effects at altitude"],
   ["Danfo, keke, okada, ride-hailing, buses between states", "Per person, per km", "Our estimate from typical fuel use and passengers on Nigerian roads"],
-  ["Beef and goat", `${FACTORS.emission.redMeatPerServing.toFixed(1)} kg a 75 g portion`, "Poore and Nemecek, Science, 2018, mid-range for goat and beef"],
+  ["Beef and goat", `${FACTORS.emission.redMeatPerServing.toFixed(1)} kg a 50 g piece`, "Poore and Nemecek, Science, 2018, mid-range for goat and beef"],
   ["Other food", `${FACTORS.emission.otherFoodPerYear} kg a year`, "Our estimate for a typical Nigerian diet"],
   ["Clothes and electronics", `${FACTORS.emission.newGarment} kg a garment, ${FACTORS.emission.newDevice} kg a device`, "Our estimate. Published figures vary widely"],
   ["Rubbish", `${FACTORS.bands.wasteKgPerYear} kg of rubbish a year`, "World Bank average for Sub-Saharan Africa, with the IPCC method for dumpsites and burning"],

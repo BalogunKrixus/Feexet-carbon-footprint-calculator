@@ -80,9 +80,9 @@ export const useStore = create<Store>()(
       name: "greenprint-state",
       storage: safeStorage,
       skipHydration: true,
-      // v3: new questions and corrected factors, so results saved by older versions are dropped.
-      version: 3,
-      migrate: () => ({ ...defaultState }) as Store,
+      // v4: finer fuel and flight choices and corrected factors. Who you are carries over; the questions are asked again.
+      version: 4,
+      migrate: (old, from) => ({ ...defaultState, ...(from === 3 && old ? { profile: { ...defaultState.profile, ...(old as GreenPrintState).profile } } : {}) }) as Store,
     }
   )
 );

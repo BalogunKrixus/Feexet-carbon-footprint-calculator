@@ -28,7 +28,6 @@ const FULL_YEAR = 9000, FULL_PART = 3500;
 export function Journey() {
   const s = useStore();
   const [ready, setReady] = useState(false);
-  const [dir, setDir] = useState(1);
   /** What he is doing because of the last thing you did. */
   const [act, setAct] = useState<Act | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -46,10 +45,10 @@ export function Journey() {
     const next = list[list.findIndex((x) => x.id === st.currentStep) + delta];
     if (!next) return;
     if (next.kind === "reading") st.setResult(calculate(st));
-    setDir(delta); setAct(null); setLeaving(false);
+    setAct(null); setLeaving(false);
     st.setCurrentStep(next.kind === "reading" && delta < 0 ? "beat-power" : next.id);
   }, []);
-  const jump = (id: string, d: 1 | -1) => { clearTimeout(timer.current); setDir(d); setAct(null); setLeaving(false); s.setCurrentStep(id); };
+  const jump = (id: string) => { clearTimeout(timer.current); setAct(null); setLeaving(false); s.setCurrentStep(id); };
 
   /** Let him react, then move on. */
   const react = useCallback((a: Act) => { setAct(a); setLeaving(true); clearTimeout(timer.current); timer.current = setTimeout(() => go(1), REACT_MS); }, [go]);
@@ -96,7 +95,7 @@ export function Journey() {
         </header>}
 
         <div className="gp-scroll">
-          <Stage place={step.place} act={scene.act} results={results} dir={dir} cloud={scene.cloud} people={people} confetti={party} label={`${NAME}, your guide`}>
+          <Stage place={step.place} act={scene.act} results={results} cloud={scene.cloud} people={people} confetti={party} label={`${NAME}, your guide`}>
             {results && <span className="st-logo"><Logo /></span>}
             {step.kind === "map" && <MapPick value={s.profile.state} onPick={(name) => { s.setLocation(name, ""); react({ pose: "delight", say: hello(name) }); }} />}
           </Stage>
@@ -123,9 +122,9 @@ export function Journey() {
                 {step.kind === "good" && s.result && <Good state={s} result={s.result} onNext={() => go(1)} />}
                 {step.kind === "parts" && s.result && <Parts state={s} result={s.result} onNext={() => go(1)} onAct={setAct} />}
                 {step.kind === "ideas" && s.result && <Ideas state={s} result={s.result} onNext={() => go(1)} onToggle={s.toggleAction} onCheer={(on) => { clearTimeout(timer.current); if (on) { setParty(Date.now()); setAct({ pose: "jump" }); timer.current = setTimeout(() => setAct(null), 1500); } else setAct(null); }} />}
-                {step.kind === "finish" && s.result && <Finish state={s} result={s.result} onAll={() => jump("actions", 1)} onIdeas={() => jump("ideas", -1)} onReset={() => { s.reset(); setDir(-1); setAct(null); }} />}
-                {step.kind === "actions" && s.result && <ActionsPanel state={s} result={s.result} onToggle={(id) => { const on = !promises.includes(id); s.toggleAction(id); if (on) { setParty(Date.now()); setAct({ pose: "jump" }); clearTimeout(timer.current); timer.current = setTimeout(() => setAct(null), 1500); } }} onBack={() => go(-1)} onReset={() => { s.reset(); setDir(-1); setAct(null); }} />}
-                {step.kind === "checkin" && s.result && <CheckInPanel state={s} result={s.result} onAnswer={(k) => setAct({ pose: k === "yes" ? "jump" : k === "partly" ? "thumbs" : "ready" })} onDone={(a) => { s.checkIn(a); setDir(1); setAct(null); s.setCurrentStep("actions"); }} />}
+                {step.kind === "finish" && s.result && <Finish state={s} result={s.result} onAll={() => jump("actions")} onIdeas={() => jump("ideas")} onReset={() => { s.reset(); setAct(null); }} />}
+                {step.kind === "actions" && s.result && <ActionsPanel state={s} result={s.result} onToggle={(id) => { const on = !promises.includes(id); s.toggleAction(id); if (on) { setParty(Date.now()); setAct({ pose: "jump" }); clearTimeout(timer.current); timer.current = setTimeout(() => setAct(null), 1500); } }} onBack={() => go(-1)} onReset={() => { s.reset(); setAct(null); }} />}
+                {step.kind === "checkin" && s.result && <CheckInPanel state={s} result={s.result} onAnswer={(k) => setAct({ pose: k === "yes" ? "jump" : k === "partly" ? "thumbs" : "ready" })} onDone={(a) => { s.checkIn(a); setAct(null); s.setCurrentStep("actions"); }} />}
               </motion.div>
             </AnimatePresence>
           </section>
@@ -248,7 +247,7 @@ function Household({ onNext }: { onNext: () => void }) {
           <output aria-live="polite"><motion.b key={n} initial={{ scale: 1.35 }} animate={{ scale: 1 }}>{n >= 12 ? "12+" : n}</motion.b><span>{n === 1 ? "just me" : "people"}</span></output>
           <button type="button" aria-label="One person more" disabled={n >= 12} onClick={() => set(n + 1)}>+</button>
         </div>
-        <NextButton onClick={onNext} />
+        <NextButton onClick={onNext} label={n === 1 ? "I live alone" : `${n >= 12 ? "12 or more" : n} of us`} />
       </div>
     </div>
   );
@@ -261,9 +260,9 @@ function Ask({ question, state, act, busy, onPick, onNext }: { question: Questio
   const on = (v: string) => (Array.isArray(sel) ? sel.includes(v) : sel === v), some = Array.isArray(sel) ? sel.length > 0 : sel !== undefined;
   return (
     <div>
-      <Talk title={question.title} say={act?.say}>{question.hint && <p>{question.hint}</p>}</Talk>
+      <Talk title={typeof question.title === "string" ? question.title : question.title(state.answers)} say={act?.say}>{question.hint && <p>{question.hint}</p>}</Talk>
       <div className="gp-do">
-        <div className="gp-opts" data-n={options.length} data-art={options.every((o) => o.art) || undefined} role={question.multi ? "group" : "radiogroup"} aria-labelledby="gp-q">
+        <div className="gp-opts" data-n={options.length} data-two={options.every((o) => o.art) || options.length > 4 || undefined} role={question.multi ? "group" : "radiogroup"} aria-labelledby="gp-q">
           {options.map((o, i) => (
             <motion.button key={o.value} type="button" role={question.multi ? "checkbox" : "radio"} aria-checked={on(o.value)} data-on={on(o.value) || undefined} data-busy={(busy && !question.multi && on(o.value)) || undefined} className="gp-opt" style={{ "--ms": `${REACT_MS}ms` } as CSSProperties} onClick={() => (busy && !question.multi && on(o.value) ? onNext() : onPick(question, o))}
               initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + i * 0.045, type: "spring", stiffness: 320, damping: 24 }} whileTap={{ scale: 0.96 }}>

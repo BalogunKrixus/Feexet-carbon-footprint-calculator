@@ -3,7 +3,7 @@
  * Units are kg of CO2 equivalent: CO2, methane and nitrous oxide over 100 years.
  */
 export const FACTORS = {
-  version: "2.0",
+  version: "2.1",
   updatedAt: "2026-12-24",
 
   emission: {
@@ -42,10 +42,17 @@ export const FACTORS = {
     /** Economy class with the extra warming at altitude (UK Government factors 2023, short haul). */
     flightPerKm: 0.183,
 
-    /** A 75 g portion at 40 kg per kg: mid-way between goat and lamb (about 24 to 40) and beef from beef herds (60 and up). Poore and Nemecek 2018. */
-    redMeatPerServing: 3.0,
-    /** Everything else on the plate for a year: rice, garri, yam, bread, beans, vegetables, oil, fish, eggs and chicken. Our estimate. */
-    otherFoodPerYear: 650,
+    /**
+     * A 50 g piece at 40 kg per kg: mid-way between goat and lamb (about 24 to 40) and beef from beef herds (60 and up). Poore and Nemecek 2018.
+     * At 50 g, "a few times a week" is 7.8 kg a year and "most days" is 15. An Abuja survey (CIRAD) found homes buying 1.1 kg of beef
+     * a week, about 11 kg a person in a home of five, so real eating falls between the two.
+     */
+    redMeatPerServing: 2.0,
+    /**
+     * Everything else on the plate for a year. Our estimate, built up in kg from the national food supply: roots and tubers 130, rice 140,
+     * maize and wheat 83, oil 75, fruit and vegetables 56, fish, eggs and chicken 63, sugar and beans 28, rounded.
+     */
+    otherFoodPerYear: 580,
 
     /** Making and shipping one new garment, and one phone, TV or laptop on average. Published ranges are wide. */
     newGarment: 10,
@@ -66,15 +73,17 @@ export const FACTORS = {
     gridHours: { "almost-none": 1, "a-few": 3.5, "half-day": 8, "most-day": 16 },
     /** Average kW drawn while there is light, before any air conditioner. */
     homeLoadKw: { room: 0.15, flat: 0.35, bungalow: 0.4, duplex: 0.6 },
-    coolingKw: { fans: 0, "one-ac": 0.45, "several-ac": 1.2 },
-    generatorLitresPerWeek: { "a-few": 5, "jerry-can": 25, "two-cans": 60, drum: 120 },
-    carLitresPerWeek: { light: 8, moderate: 25, heavy: 50 },
+    /** Average kW over all the hours there is light. A 1 HP AC draws about 0.45 kW with its motor cycling, and runs for roughly half of those hours. */
+    coolingKw: { fans: 0, "one-ac": 0.23, "several-ac": 0.6 },
+    /** Most homes sit at the low end: a survey of 104 households found 14.8 litres a month on average (Ze-Gen, 2025). */
+    generatorLitresPerWeek: { little: 3, "a-few": 9, "jerry-can": 25, "two-cans": 55, drum: 110 },
+    carLitresPerWeek: { light: 7, some: 15, moderate: 28, heavy: 50 },
     carPeople: { alone: 1, two: 2, full: 4 },
     dailyKm: { short: 5, medium: 18, long: 45 },
     travelDaysPerYear: 300,
     interstateReturnTrips: { never: 1, sometimes: 18, often: 45 },
     interstateReturnKm: 700,
-    returnFlights: { none: 0, "one-two": 1.5, several: 4 },
+    returnFlights: { none: 0, one: 1, two: 2, several: 4 },
     /** Return distance: Lagos to Abuja, Lagos to East Africa or nearer, Lagos to London or Dubai. */
     returnFlightKm: { nigeria: 1100, africa: 4000, beyond: 10500 },
     refillsPerYear: { rarely: 4, monthly: 12, fortnightly: 26, weekly: 52 },
