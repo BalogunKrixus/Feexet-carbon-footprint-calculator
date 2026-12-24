@@ -2,10 +2,8 @@
 
 import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { FACTORS } from "@/config/factors";
 import type { CategoryId, GreenPrintState, Result } from "@/store/state";
 import { adviceFor, withPromises, type Advice } from "@/engine/recommend";
-import { explain, fairShare, headline, meaning, picture, strengths, trees } from "@/engine/insights";
 import { openReport } from "@/engine/report";
 import { ART, type Sprite } from "@/components/guide/cast";
 import { Img } from "@/components/guide/Stage";
@@ -14,71 +12,11 @@ import { ShareCard } from "./ShareCard";
 import { saveReminder } from "./CheckIn";
 import { Roll } from "./Journey";
 
-const FILL: Record<CategoryId, string> = { power: "#F5B32B", transport: "#4CA9E0", cooking: "#FF7A5C", food: "#2F9E5B", goods: "#9A7BE0", waste: "#7C909C" };
 const PIC: Record<CategoryId, Sprite> = { power: "bulb", transport: "danfo", cooking: "gas", food: "basket", goods: "shopper", waste: "binbag" };
 
 const BackLink = ({ onBack }: { onBack: () => void }) => <button type="button" className="gp-link gp-back" onClick={onBack}>Back</button>;
 const Tick = () => <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" /></svg>;
 const kilos = formatKg;
-
-export function RevealPanel({ state, result, onNext }: { state: GreenPrintState; result: Result; onNext: () => void }) {
-  const t = result.tonnes, b = FACTORS.benchmarks, good = strengths(state);
-  const marks: [string, number, boolean?][] = ([["You", t, true], ["Average Nigerian", b.nigeria], ["2030 goal for everyone", b.target2030], ["World average", b.world]] as [string, number, boolean?][]).sort((x, y) => x[1] - y[1]);
-  const max = Math.max(...marks.map((m) => m[1]));
-  return (
-    <div className="gp-sheet">
-      <h2 tabIndex={-1}>{headline(state, result)}</h2>
-      <p className="gp-total"><b><Roll to={t} show={(n) => n.toFixed(1)} /></b><span>tonnes of carbon a year<small>That’s {kilos(result.kg)}. Most likely between {result.low.toFixed(1)} and {result.high.toFixed(1)} tonnes.</small></span></p>
-
-      <h3>What that means</h3>
-      <ul className="gp-facts">
-        <li><Img n="car" /><span>Like <b>{picture(result.kg)}</b></span></li>
-        <li><Img n="tree" /><span>As much as <b>{trees(result.kg).toLocaleString("en-NG")} grown trees</b> take in over a year</span></li>
-        <li><Img n="globe" /><span>It’s <b>{fairShare(result)}</b></span></li>
-      </ul>
-
-      <h3>Next to other people</h3>
-      <ul className="gp-ladder" aria-label="Tonnes a year">
-        {marks.map(([label, v, me], i) => <li key={label} data-me={me || undefined}><span>{label}</span><i><motion.b initial={{ scaleX: 0 }} animate={{ scaleX: v / max }} transition={{ duration: 0.8, delay: 0.3 + i * 0.1, ease: [0.2, 0.7, 0.2, 1] }} /></i><strong>{v.toFixed(1)}</strong></li>)}
-      </ul>
-      <p className="gp-lead">{meaning(result)}</p>
-
-      {good.length > 0 && <div className="gp-good"><h3>You’re already doing this well</h3><ul>{good.map((g) => <li key={g}><Tick />{g}</li>)}</ul></div>}
-      <button type="button" className="gp-btn" onClick={onNext}>Show me where it comes from</button>
-    </div>
-  );
-}
-
-export function BreakdownPanel({ state, result, onNext, onBack }: { state: GreenPrintState; result: Result; onNext: () => void; onBack: () => void }) {
-  const first = result.categories[0];
-  const [open, setOpen] = useState<string | null>(first?.category ?? null);
-  return (
-    <div className="gp-sheet">
-      <BackLink onBack={onBack} />
-      <h2 tabIndex={-1}>{first.label} is {first.share >= 50 ? "over half" : first.share >= 40 ? "nearly half" : first.share >= 30 ? "about a third" : "the biggest slice"} of it</h2>
-      <p className="gp-lead">Tap any part and I’ll tell you what’s behind it.</p>
-      <div className="gp-stack" aria-hidden="true">{result.categories.map((c) => <motion.i key={c.category} style={{ background: FILL[c.category] }} initial={{ flexGrow: 0 }} animate={{ flexGrow: Math.max(c.share, 1) }} transition={{ duration: 0.8 }} />)}</div>
-      <ul className="gp-parts">
-        {result.categories.map((c) => (
-          <li key={c.category} data-open={open === c.category || undefined}>
-            <button type="button" aria-expanded={open === c.category} onClick={() => setOpen(open === c.category ? null : c.category)}>
-              <span className="gp-parts-pic" style={{ background: `${FILL[c.category]}33` }}><Img n={PIC[c.category]} /></span>
-              <span className="gp-parts-name"><b>{c.label}</b><small><i style={{ background: FILL[c.category] }} />{c.share}%</small></span>
-              <strong>{kilos(c.kg)}</strong>
-            </button>
-            <AnimatePresence initial={false}>{open === c.category && (
-              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} style={{ overflow: "hidden" }}>
-                <dl>{result.lines.filter((l) => l.category === c.category).sort((a, b) => b.kg - a.kg).map((l) => <div key={l.id}><dt>{l.label}<span>{kilos(l.shown ?? l.kg)}</span></dt><dd>{explain(l, state)}</dd></div>)}</dl>
-              </motion.div>
-            )}</AnimatePresence>
-          </li>
-        ))}
-        <li className="gp-sum"><span>Everything together</span><strong>{kilos(result.kg)}</strong></li>
-      </ul>
-      <button type="button" className="gp-btn" onClick={onNext}>What can I change?</button>
-    </div>
-  );
-}
 
 const WHEN = { week: "Start this week", months: "In the next few months", bigger: "A bigger move" };
 const IDEA_PIC: Record<string, Sprite> = {
@@ -102,8 +40,8 @@ export function ActionsPanel({ state, result, onToggle, onBack, onReset }: { sta
   return (
     <div className="gp-sheet">
       <BackLink onBack={onBack} />
-      <h2 tabIndex={-1}>Help me put some of this down, {state.profile.firstName}</h2>
-      <p className="gp-lead">I picked these from your answers. Choose the ones you’ll really do, and watch my cloud shrink.</p>
+      <h2 tabIndex={-1}>Every idea for you, {state.profile.firstName}</h2>
+      <p className="gp-lead">Choose the ones you’ll really do, and watch my cloud shrink.</p>
       <div className="gp-tally" aria-live="polite">
         <span><b><Roll to={after.kg} show={kilos} /></b><small>{mine.length ? `a year, was ${kilos(result.kg)}` : "a year today"}</small></span>
         <motion.img src={`${ART}cloud.webp`} alt="" initial={false} animate={{ scale: Math.max(0.4, Math.sqrt(after.kg / (result.kg || 1))) }} transition={{ type: "spring", stiffness: 260, damping: 9 }} />

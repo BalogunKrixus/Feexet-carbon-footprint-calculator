@@ -15,7 +15,7 @@ export interface Question {
   options: (a: Answers) => Option[]; selected: (a: Answers, s: GreenPrintState) => string | string[] | undefined; multi?: boolean; when?: (a: Answers) => boolean;
 }
 export interface Beat { kind: "beat"; id: string; place: Place; category: "cooking" | "transport" | "food" | "power"; next: string; big: (s: GreenPrintState) => string; unit: string; text: (s: GreenPrintState) => string }
-export interface Special { kind: "welcome" | "name" | "map" | "home" | "reading" | "reveal" | "breakdown" | "actions" | "checkin"; id: string; place: Place }
+export interface Special { kind: "welcome" | "name" | "map" | "home" | "reading" | "reveal" | "means" | "compare" | "good" | "parts" | "ideas" | "finish" | "actions" | "checkin"; id: string; place: Place }
 export type Step = Question | Beat | Special;
 
 const q = (x: Omit<Question, "kind">): Question => ({ kind: "question", ...x });
@@ -31,6 +31,8 @@ const FUELS: { value: "gas-lpg" | "kerosene" | "charcoal" | "firewood" | "electr
 ];
 export const STOCK: Record<"gas-lpg" | "kerosene" | "charcoal" | "firewood", Sprite> = { "gas-lpg": "cylinder", kerosene: "keg", charcoal: "coalsack", firewood: "bundle" };
 
+/** The screens of the ending that you step through. */
+export const ENDING = ["reveal", "means", "compare", "good", "parts", "ideas", "finish"];
 export const CHAPTERS: Place[] = ["map", "home", "kitchen", "road", "market", "power"];
 
 export const STEPS: Step[] = [
@@ -285,7 +287,13 @@ export const STEPS: Step[] = [
 
   { kind: "reading", id: "reading", place: "result" },
   { kind: "reveal", id: "reveal", place: "result" },
-  { kind: "breakdown", id: "breakdown", place: "result" },
+  { kind: "means", id: "means", place: "result" },
+  { kind: "compare", id: "compare", place: "result" },
+  { kind: "good", id: "good", place: "result" },
+  { kind: "parts", id: "parts", place: "result" },
+  { kind: "ideas", id: "ideas", place: "result" },
+  { kind: "finish", id: "finish", place: "result" },
+  /* The full list, for people who want more than five. */
   { kind: "actions", id: "actions", place: "result" },
   /* Only reached when someone comes back 30 days after making a promise. */
   { kind: "checkin", id: "checkin", place: "result" },

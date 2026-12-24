@@ -15,10 +15,10 @@ export function Img({ n, k, className }: { n: Sprite; k?: number; className?: st
 }
 
 /** Fetch what he will need next, so every reaction is instant. */
-export const preload = (names: (Sprite | undefined)[]) => { for (const n of new Set(names)) if (n) { new Image().src = src(n); if (BLINKS.has(n)) new Image().src = src(`${n}-blink`); if (n === "walk") new Image().src = src("walk-2"); } };
+export const preload = (names: (Sprite | undefined)[]) => { for (const n of new Set(names)) if (n) { new Image().src = src(n); if (BLINKS.has(n)) new Image().src = src(`${n}-blink`); if (n === "walk") new Image().src = src("walk-2"); if (n === "wave") new Image().src = src("wave-arm"); } };
 
 function Hero({ pose, still }: { pose: Sprite; still?: boolean }) {
-  const img = <><img src={src(pose)} alt="" draggable={false} />{BLINKS.has(pose) && !still && <img src={src(`${pose}-blink`)} alt="" className="st-blink" draggable={false} />}{pose === "walk" && !still && <img src={src("walk-2")} alt="" className="st-step2" draggable={false} />}</>;
+  const img = <>{pose === "wave" && <img src={src("wave-arm")} alt="" className="st-arm" draggable={false} />}<img src={src(pose)} alt="" draggable={false} />{BLINKS.has(pose) && !still && <img src={src(`${pose}-blink`)} alt="" className="st-blink" draggable={false} />}{pose === "walk" && !still && <img src={src("walk-2")} alt="" className="st-step2" draggable={false} />}</>;
   if (still) return <div className="st-hero" style={box(pose)}>{img}</div>;
   // A new pose lands with a small squash, like a stop-motion frame.
   return (
@@ -95,7 +95,7 @@ export function Stage({ place, act, dir = 1, cloud, people = 0, confetti = 0, st
   return (
     <div className="st" data-place={place} data-fx={now.fx} data-boxed={results || still || undefined} role="img" aria-label={label}>
       <span className="st-orb" aria-hidden="true" /><span className="st-drift" aria-hidden="true"><i /><i /><i /></span>
-      <span className="st-hills" aria-hidden="true"><i /></span>
+      <span className="st-hills" aria-hidden="true"><b><i /></b></span>
       <span className="st-ground" aria-hidden="true" />
       {(now.fx === "drive" || now.fx === "stroll") && <span className="st-lane" aria-hidden="true" />}
       {children}

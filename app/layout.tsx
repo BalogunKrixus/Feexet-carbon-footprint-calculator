@@ -14,10 +14,14 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#FFCB4F" };
 
+/** Ad and analytics tools add text such as ?_gl=… or ?fbclid=… to links. The app never uses it, so the address is tidied before anything is drawn. */
+const TIDY = `try{if(location.search||location.hash)history.replaceState(null,"",location.pathname)}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className="h-full">
       <head>
+        <script dangerouslySetInnerHTML={{ __html: TIDY }} />
         <link
           rel="preload"
           href="/fonts/CalSans-SemiBold.woff2"

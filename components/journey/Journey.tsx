@@ -6,14 +6,17 @@ import nigeria from "@svg-maps/nigeria";
 import { useStore } from "@/store/store";
 import { NIGERIAN_STATES } from "@/config/questions";
 import { FACTORS } from "@/config/factors";
+import { strengths } from "@/engine/insights";
 import { calculate, categoryKg } from "@/engine/calculate";
 import { withPromises } from "@/engine/recommend";
 import type { GreenPrintState, HomeType } from "@/store/state";
 import { ART, FRIENDS, NAME, type Act, type Place, type Sprite } from "@/components/guide/cast";
+import { BuiltBy, Logo } from "@/components/Logo";
 import { Img, Stage, preload } from "@/components/guide/Stage";
-import { CHAPTERS, hello, visibleSteps, type Beat, type Option, type Question, type Step } from "./flow";
+import { CHAPTERS, ENDING, hello, visibleSteps, type Beat, type Option, type Question, type Step } from "./flow";
 import { CheckInPanel, isDue } from "./CheckIn";
-import { ActionsPanel, BreakdownPanel, RevealPanel } from "./Results";
+import { ActionsPanel } from "./Results";
+import { Compare, Finish, Good, Ideas, Means, PART, Parts, Reveal } from "./Ending";
 import { formatKg } from "./format";
 
 /** Long enough to enjoy what he does and read what he says. Tapping Next skips it. */
@@ -35,17 +38,18 @@ export function Journey() {
 
   useEffect(() => { Promise.resolve(useStore.persist?.rehydrate()).then(() => { const st = useStore.getState(); if (st.result && isDue(st)) st.setCurrentStep("checkin"); setReady(true); }); }, []);
 
-  const steps = visibleSteps(s.answers), at = Math.max(0, steps.findIndex((x) => x.id === s.currentStep)), step = steps[at];
+  const steps = visibleSteps(s.answers).filter((x) => x.kind !== "good" || strengths(s).length > 0), at = Math.max(0, steps.findIndex((x) => x.id === s.currentStep)), step = steps[at];
 
   const go = useCallback((delta: 1 | -1) => {
     clearTimeout(timer.current);
-    const st = useStore.getState(), list = visibleSteps(st.answers);
+    const st = useStore.getState(), list = visibleSteps(st.answers).filter((x) => x.kind !== "good" || strengths(st).length > 0);
     const next = list[list.findIndex((x) => x.id === st.currentStep) + delta];
     if (!next) return;
     if (next.kind === "reading") st.setResult(calculate(st));
     setDir(delta); setAct(null); setLeaving(false);
     st.setCurrentStep(next.kind === "reading" && delta < 0 ? "beat-power" : next.id);
   }, []);
+  const jump = (id: string, d: 1 | -1) => { clearTimeout(timer.current); setDir(d); setAct(null); setLeaving(false); s.setCurrentStep(id); };
 
   /** Let him react, then move on. */
   const react = useCallback((a: Act) => { setAct(a); setLeaving(true); clearTimeout(timer.current); timer.current = setTimeout(() => go(1), REACT_MS); }, [go]);
@@ -54,7 +58,7 @@ export function Journey() {
     main.current?.querySelector(".gp-scroll")?.scrollTo({ top: 0 });
     if (step.id !== "welcome") main.current?.querySelector<HTMLElement>("h1,h2")?.focus({ preventScroll: true });
     const ahead = steps.slice(at, at + 3).flatMap((x): (Sprite | undefined)[] => x.kind === "question" ? [x.act.pose, x.act.prop, ...x.options(s.answers).flatMap((o) => [o.act.pose, o.act.prop, o.art])] : []);
-    preload(["walk", ...ahead, ...(at < 3 ? (["wave", "delight", "present", "ready", ...FRIENDS] as Sprite[]) : []), ...(step.kind === "question" || step.kind === "beat" ? (["lift", "strain", "cloud"] as Sprite[]) : []), ...(step.place === "power" ? (["notes", "jump", "strong", "proud"] as Sprite[]) : [])]);
+    preload(["walk", ...ahead, ...(at < 3 ? (["wave", "delight", "present", "ready", ...FRIENDS] as Sprite[]) : []), ...(step.kind === "question" || step.kind === "beat" ? (["lift", "strain", "cloud"] as Sprite[]) : []), ...(step.place === "power" ? (["notes", "jump", "proud", "car", "globe", "present", "bulb", "danfo", "basket", "shopper", "binbag"] as Sprite[]) : [])]);
     return () => clearTimeout(timer.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step.id]);
@@ -77,25 +81,23 @@ export function Journey() {
 
   const promises = s.plan.addedActions, after = s.result ? withPromises(s, s.result, promises) : undefined;
   const scene = sceneFor(step, s, act, after?.tonnes);
-  const results = step.kind === "reveal" || step.kind === "breakdown" || step.kind === "actions" || step.kind === "checkin";
+  const results = step.kind === "actions" || step.kind === "checkin";
   const people = step.kind === "home" ? s.profile.householdSize - 1 : 0;
 
   return (
     <MotionConfig reducedMotion="user">
       <main ref={main} className="gp-shell" data-place={step.place} data-kind={step.kind} data-options={step.kind === "question" ? step.options(s.answers).length : undefined}>
         {!results && <header className="gp-top">
-          {at > 1 && step.kind !== "reading" ? <button type="button" className="gp-round" onClick={() => go(-1)} aria-label="Go back"><Chevron /></button> : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <span className="gp-logo"><img src={LOGO} alt="GreenPrint by Feexet" /></span>
-          )}
+          {at > 1 && step.kind !== "reading" ? <button type="button" className="gp-round" onClick={() => go(-1)} aria-label="Go back"><Chevron /></button> : <Logo />}
+          {step.place === "hello" && <BuiltBy />}
           {CHAPTERS.includes(step.place) && <Progress steps={steps} at={at} />}
+          {ENDING.includes(step.kind) && <Dots n={steps.filter((x) => ENDING.includes(x.kind)).length} at={steps.filter((x) => ENDING.includes(x.kind)).findIndex((x) => x.id === step.id)} />}
           {CHAPTERS.includes(step.place) && <SoFar kg={soFar} />}
         </header>}
 
         <div className="gp-scroll">
           <Stage place={step.place} act={scene.act} results={results} dir={dir} cloud={scene.cloud} people={people} confetti={party} label={`${NAME}, your guide`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {results && <span className="gp-logo st-logo"><img src={LOGO} alt="GreenPrint by Feexet" /></span>}
+            {results && <span className="st-logo"><Logo /></span>}
             {step.kind === "map" && <MapPick value={s.profile.state} onPick={(name) => { s.setLocation(name, ""); react({ pose: "delight", say: hello(name) }); }} />}
           </Stage>
 
@@ -115,8 +117,13 @@ export function Journey() {
 
                 {step.kind === "beat" && <BeatPanel beat={step} state={s} onNext={() => go(1)} />}
                 {step.kind === "reading" && <Reading name={s.profile.firstName} onDone={() => go(1)} />}
-                {step.kind === "reveal" && s.result && <RevealPanel state={s} result={s.result} onNext={() => go(1)} />}
-                {step.kind === "breakdown" && s.result && <BreakdownPanel state={s} result={s.result} onNext={() => go(1)} onBack={() => go(-1)} />}
+                {step.kind === "reveal" && s.result && <Reveal state={s} result={s.result} onNext={() => go(1)} />}
+                {step.kind === "means" && s.result && <Means state={s} result={s.result} onNext={() => go(1)} />}
+                {step.kind === "compare" && s.result && <Compare state={s} result={s.result} onNext={() => go(1)} />}
+                {step.kind === "good" && s.result && <Good state={s} result={s.result} onNext={() => go(1)} />}
+                {step.kind === "parts" && s.result && <Parts state={s} result={s.result} onNext={() => go(1)} onAct={setAct} />}
+                {step.kind === "ideas" && s.result && <Ideas state={s} result={s.result} onNext={() => go(1)} onToggle={s.toggleAction} onCheer={(on) => { clearTimeout(timer.current); if (on) { setParty(Date.now()); setAct({ pose: "jump" }); timer.current = setTimeout(() => setAct(null), 1500); } else setAct(null); }} />}
+                {step.kind === "finish" && s.result && <Finish state={s} result={s.result} onAll={() => jump("actions", 1)} onIdeas={() => jump("ideas", -1)} onReset={() => { s.reset(); setDir(-1); setAct(null); }} />}
                 {step.kind === "actions" && s.result && <ActionsPanel state={s} result={s.result} onToggle={(id) => { const on = !promises.includes(id); s.toggleAction(id); if (on) { setParty(Date.now()); setAct({ pose: "jump" }); clearTimeout(timer.current); timer.current = setTimeout(() => setAct(null), 1500); } }} onBack={() => go(-1)} onReset={() => { s.reset(); setDir(-1); setAct(null); }} />}
                 {step.kind === "checkin" && s.result && <CheckInPanel state={s} result={s.result} onAnswer={(k) => setAct({ pose: k === "yes" ? "jump" : k === "partly" ? "thumbs" : "ready" })} onDone={(a) => { s.checkIn(a); setDir(1); setAct(null); s.setCurrentStep("actions"); }} />}
               </motion.div>
@@ -128,18 +135,22 @@ export function Journey() {
   );
 }
 
-const LOGO = "/logo.svg";
 const Chevron = () => <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4L6.5 10l6 6" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
 /** Where he is and what he is doing, on every screen. */
 function sceneFor(step: Step, s: GreenPrintState, act: Act | null, after?: number): { act: Act; cloud?: number } {
   if (step.kind === "beat") { const kg = categoryKg(s, step.category); return { act: { pose: kg > 700 ? "strain" : "lift" }, cloud: cloudSize(kg, FULL_PART) }; }
   if (step.kind === "reading") return { act: { pose: "notes" } };
+  if (step.kind === "means") return { act: { pose: "car", fx: "drive" } };
+  if (step.kind === "compare") return { act: { pose: "present", prop: "globe" } };
+  if (step.kind === "good") return { act: { pose: "proud" } };
+  if (step.kind === "parts" && s.result) return { act: act ?? PART[s.result.categories[0].category] };
+  if (step.kind === "finish" && after !== undefined) return { act: { pose: s.plan.addedActions.length ? "lift" : "ready" }, cloud: s.plan.addedActions.length ? cloudSize(after * 1000, FULL_YEAR) : undefined };
   if (step.kind === "reveal" && s.result) return { act: { pose: s.result.tonnes > FACTORS.benchmarks.target2030 ? "strain" : "lift" }, cloud: cloudSize(s.result.kg, FULL_YEAR) };
-  if (step.kind === "actions" && after !== undefined) return act ? { act } : { act: { pose: after > FACTORS.benchmarks.target2030 ? "strain" : "lift" }, cloud: cloudSize(after * 1000, FULL_YEAR) };
+  if ((step.kind === "actions" || step.kind === "ideas") && after !== undefined) return act ? { act } : { act: { pose: after > FACTORS.benchmarks.target2030 ? "strain" : "lift" }, cloud: cloudSize(after * 1000, FULL_YEAR) };
   if (act) return { act };
   if (step.kind === "question") return { act: step.act };
-  return { act: { pose: ({ welcome: "wave", name: "ready", map: "present", home: "ready", breakdown: "present", checkin: "wave" } as Record<string, Sprite>)[step.kind] ?? "ready" } };
+  return { act: { pose: ({ welcome: "wave", name: "ready", map: "present", home: "ready", checkin: "wave" } as Record<string, Sprite>)[step.kind] ?? "ready" } };
 }
 
 /** One bar per part of the day, so the end is always in sight. */
@@ -149,9 +160,11 @@ function Progress({ steps, at }: { steps: Step[]; at: number }) {
   return <div className="gp-progress" role="progressbar" aria-label="Your progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((n / inside.length) * 100)}>{parts.map((p) => <i key={p.c}><b style={{ transform: `scaleX(${p.fill})` }} /></i>)}</div>;
 }
 
+const Dots = ({ n, at }: { n: number; at: number }) => <div className="gp-progress gp-dots" role="progressbar" aria-label="Your result" aria-valuemin={1} aria-valuemax={n} aria-valuenow={at + 1}>{Array.from({ length: n }, (_, i) => <i key={i}><b style={{ transform: `scaleX(${i <= at ? 1 : 0})` }} /></i>)}</div>;
+
 /** A number that rolls to its new value. */
-export function Roll({ to, show }: { to: number; show: (n: number) => string }) {
-  const [n, setN] = useState(to), last = useRef(to);
+export function Roll({ to, from = to, show }: { to: number; from?: number; show: (n: number) => string }) {
+  const [n, setN] = useState(from), last = useRef(from);
   useEffect(() => { const a = animate(last.current, to, { duration: 0.9, ease: [0.2, 0.7, 0.2, 1], onUpdate: (v) => { last.current = v; setN(v); } }); return () => a.stop(); }, [to]);
   return <>{show(n)}</>;
 }

@@ -46,7 +46,7 @@ export function ShareCard({ state, result, promises, after: now, onClose }: { st
           <p>{state.profile.firstName}’s GreenPrint{state.profile.state ? `, ${state.profile.state}` : ""}</p>
           <b>{promises.length ? `${result.tonnes.toFixed(1)} to ${after.toFixed(1)}` : result.tonnes.toFixed(1)}</b>
           <p>tonnes of carbon a year{promises.length ? `, with ${promises.length} ${promises.length === 1 ? "promise" : "promises"}` : ""}</p>
-          <small>What’s yours? Find out at<br />{SITE}</small>
+          <small>What’s yours? Find out at<br />{SITE}<br />Built by Feexet</small>
         </div>
       </div>
       <button type="button" className="gp-btn" onClick={sharePicture}>Share picture</button>
