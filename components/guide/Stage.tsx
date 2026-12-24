@@ -95,6 +95,7 @@ export function Stage({ place, act, dir = 1, cloud, people = 0, confetti = 0, st
   return (
     <div className="st" data-place={place} data-fx={now.fx} data-boxed={results || still || undefined} role="img" aria-label={label}>
       <span className="st-orb" aria-hidden="true" /><span className="st-drift" aria-hidden="true"><i /><i /><i /></span>
+      <span className="st-hills" aria-hidden="true"><i /></span>
       <span className="st-ground" aria-hidden="true" />
       {(now.fx === "drive" || now.fx === "stroll") && <span className="st-lane" aria-hidden="true" />}
       {children}
