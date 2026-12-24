@@ -49,6 +49,8 @@ Run `migrate` again after adding a file to `db/migrations/`. Never edit a file t
 | admin | Yes | Yes | Yes, with no names or ids | Shown |
 | analyst, partner | Yes | Yes | No | Hidden |
 
+When hiding one small group would let someone work it out from the total, the next smallest is hidden too.
+
 Sign-ins and downloads are recorded in `audit_log`.
 
 ## CleanSweep

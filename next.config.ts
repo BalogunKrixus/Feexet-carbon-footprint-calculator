@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  devIndicators: { position: "bottom-right" }, // Clear of "Sign out" on the dashboard.
   poweredByHeader: false,
   // The embedded database is for local work only and never ships.
   serverExternalPackages: ["@electric-sql/pglite"],

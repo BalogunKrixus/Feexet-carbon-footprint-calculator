@@ -46,12 +46,14 @@ test("bad, incomplete or unagreed answers are refused", () => {
   bad({ ...body(2), answers: { ...body(2).answers, waste: undefined } }); bad({ ...body(2), answers: { ...body(2).answers, power: { ...body(2).answers.power, generatorType: "none" } } });
 });
 test("groups under 10 are hidden from everyone but admins, in pages and downloads", async () => {
-  for (let i = 10; i < 21; i++) await save(body(i, "Kano"));
+  for (let i = 10; i < 21; i++) await save(body(i, "Kano")); for (let i = 30; i < 44; i++) await save(body(i, "Oyo"));
   const seen = await byState(db, everyone, false), lagos = seen.find((s) => s.state === "Lagos")!, kano = seen.find((s) => s.state === "Kano")!;
-  assert.equal(lagos.n, null); assert.equal(lagos.kg, null); assert.equal(lagos.smoky_cooking, null); assert.equal(kano.n, 11); assert.equal(kano.smoky_cooking, 1);
+  assert.equal(lagos.n, null); assert.equal(lagos.kg, null); assert.equal(lagos.smoky_cooking, null); assert.equal(seen.find((s) => s.state === "Oyo")!.n, 14); assert.equal(seen.find((s) => s.state === "Oyo")!.smoky_cooking, 1);
+  // Kano has 11, but showing it would let anyone work out the one person in Lagos from the total.
+  assert.equal(kano.n, null); assert.equal(kano.smoky_cooking, null); assert.equal((await overall(db, { state: "Kano" }, false)).n, null); assert.ok((await split(db, "waste", { state: "Kano" }, false)).every((p) => p.n === null)); assert.equal((await overall(db, { state: "Kano" }, true)).n, 11);
   assert.equal((await byState(db, everyone, true)).find((s) => s.state === "Lagos")!.n, 1);
-  assert.equal((await overall(db, { state: "Lagos" }, false)).n, null); assert.equal((await overall(db, everyone, false)).n, 12);
-  assert.match(await statesCsv(db, everyone, false), /Lagos,under 10,,/); assert.ok((await promises(db, { state: "Lagos" }, false)).every((p) => p.n === null));
+  assert.equal((await overall(db, { state: "Lagos" }, false)).n, null); assert.equal((await overall(db, everyone, false)).n, 26);
+  assert.match(await statesCsv(db, everyone, false), /Lagos,hidden,,/); assert.ok((await promises(db, { state: "Lagos" }, false)).every((p) => p.n === null));
   const parts = await split(db, "waste", everyone, false); assert.equal(parts[0].share, 1);
   assert.doesNotMatch(await responsesCsv(db, everyone), /key_hash|[0-9a-f]{64}/);
 });

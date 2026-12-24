@@ -3,6 +3,8 @@ import { NIGERIAN_STATES } from "@/config/questions";
 import { AREAS, MILESTONES } from "@/config/sharing";
 import type { Db } from "./db";
 
+export { margin } from "@/lib/stats";
+
 /** Groups smaller than this could point to a person, so only admins see them. */
 export const MIN_GROUP = 10;
 
@@ -45,36 +47,54 @@ type Numbers = "kg" | "median" | "power" | "transport" | "cooking" | "food" | "g
 export type Measures = { n: number | null } & Record<Numbers, number | null>;
 export type StateRow = Measures & { state: string };
 
-const hide = <T extends { n: number | null }>(row: T, all: boolean): T => {
-  if (all || (row.n ?? 0) >= MIN_GROUP) return row;
-  return Object.fromEntries(Object.entries(row).map(([k, v]) => [k, typeof v === "number" ? null : v])) as T;
-};
+type Counted = { n: number | null };
+const blank = <T extends Counted>(row: T): T => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, typeof v === "number" ? null : v])) as T;
+const hide = <T extends Counted>(row: T, all: boolean): T => (all || (row.n ?? 0) >= MIN_GROUP ? row : blank(row));
+/** For groups that add up to a total. One small hidden group could be worked out by taking the others from the total,
+ * so the next smallest is hidden too until at least MIN_GROUP people are hidden together. */
+function hideParts<T extends Counted>(rows: T[], all: boolean): T[] {
+  if (all) return rows;
+  const hidden = new Set<T>(); let people = 0;
+  for (const r of [...rows].sort((a, b) => (a.n ?? 0) - (b.n ?? 0))) {
+    if ((r.n ?? 0) >= MIN_GROUP && (!people || people >= MIN_GROUP)) break;
+    hidden.add(r); people += r.n ?? 0;
+  }
+  return rows.map((r) => (hidden.has(r) ? blank(r) : r));
+}
+/** True when the chosen state is hidden in the list of states, so choosing it must not reveal it. */
+async function closed(db: Db, f: Filter, all: boolean): Promise<boolean> {
+  if (all || !f.state) return false;
+  const w = where({ ...f, state: undefined }), rows = await db.query<{ state: string; n: number }>(`select state, count(*)::int n from responses r ${w.sql} group by state`, w.params);
+  return hideParts(rows, false).find((r) => r.state === f.state)?.n == null;
+}
 
 /** `all` shows small groups too. Admins only. */
 export async function overall(db: Db, f: Filter, all: boolean): Promise<Measures> {
   const w = where(f), [r] = await db.query<Measures>(`select ${MEASURES} from responses r ${w.sql}`, w.params);
-  return hide(r, all);
+  return (await closed(db, f, all)) ? blank(r) : hide(r, all);
 }
 export async function byState(db: Db, f: Filter, all: boolean): Promise<StateRow[]> {
   const w = where(f);
-  return (await db.query<StateRow>(`select state, ${MEASURES} from responses r ${w.sql} group by state order by count(*) desc, state`, w.params)).map((r) => hide(r, all));
+  const rows = hideParts(await db.query<StateRow>(`select state, ${MEASURES} from responses r ${w.sql} group by state order by count(*) desc, state`, w.params), all);
+  return (await closed(db, f, all)) ? rows.map(blank) : rows;
 }
 
 const SPLITS = { travel_mode: 1, cook_main: 1, waste: 1, grid_hours: 1, solar: 1, generator: 1, area: 1, age_range: 1, gender: 1 } as const;
 export type Split = keyof typeof SPLITS;
-export interface Slice { value: string; n: number | null; share: number | null; kg: number | null }
+/** One answer: how common it is, and every measure for the people who gave it. */
+export type Slice = Measures & { value: string; share: number | null };
 export async function split(db: Db, col: Split, f: Filter, all: boolean): Promise<Slice[]> {
   if (!Object.hasOwn(SPLITS, col)) throw new Error("unknown column");
   const w = where(f);
-  const rows = await db.query<Slice>(`select coalesce(${col}, 'not said') as value, count(*)::int n, (count(*)::float8 / sum(count(*)) over ())::float8 share, avg(kg_total)::float8 kg from responses r ${w.sql} group by 1 order by 2 desc, 1`, w.params);
-  return rows.map((r) => hide(r, all));
+  const rows = await db.query<Slice>(`select coalesce(${col}, 'not said') as value, (count(*)::float8 / sum(count(*)) over ())::float8 share, ${MEASURES} from responses r ${w.sql} group by 1 order by count(*) desc, 1`, w.params);
+  return (await closed(db, f, all)) ? rows.map(blank) : hideParts(rows, all);
 }
 
 export interface PromiseRow { action_id: string; n: number | null; kg: number | null; answered: number | null; kept: number | null }
 export async function promises(db: Db, f: Filter, all: boolean): Promise<PromiseRow[]> {
-  const w = where(f);
+  const w = where(f), shut = await closed(db, f, all);
   return (await db.query<PromiseRow>(`select p.action_id, count(*)::int n, sum(p.kg_saved)::int kg, count(p.kept)::int answered, (count(*) filter (where p.kept in ('yes','partly')))::int kept
-    from promises p join responses r on r.id = p.response_id ${w.sql} group by 1 order by 2 desc, 1`, w.params)).map((r) => hide(r, all));
+    from promises p join responses r on r.id = p.response_id ${w.sql} group by 1 order by 2 desc, 1`, w.params)).map((r) => (shut ? blank(r) : hide(r, all)));
 }
 
 /** Visits are not linked to a state, so only the time filter applies. */
@@ -93,15 +113,11 @@ export interface CleanSweepRow { state: string; reports: number; resolved: numbe
 export const cleansweep = (db: Db) => db.query<CleanSweepRow>("select state, sum(reports)::int reports, sum(resolved)::int resolved, sum(volunteers)::int volunteers from cleansweep_stats group by state order by 2 desc, 1");
 export const hasDemo = async (db: Db) => (await db.query("select 1 from responses where source = 'demo' limit 1")).length > 0;
 
-/** How far chance alone could move a percentage, 19 times in 20. It says nothing about who chose to take part.
- * The four added answers (Agresti and Coull) stop a small group from claiming to be certain at 0% or 100%. */
-export const margin = (p: number, n: number) => { const m = n + 4, q = (p * n + 2) / m; return 1.96 * Math.sqrt((q * (1 - q)) / m); };
-
 const cell = (v: unknown) => { const s = v == null ? "" : v instanceof Date ? v.toISOString() : typeof v === "object" ? JSON.stringify(v) : String(v); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 export const csv = (head: string[], rows: unknown[][]) => "\uFEFF" + [head, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
 export async function statesCsv(db: Db, f: Filter, all: boolean): Promise<string> {
   const total = await overall(db, f, all), rows = await byState(db, f, all), pct = (v: number | null) => (v == null ? "" : (v * 100).toFixed(1)), kg = (v: number | null) => (v == null ? "" : Math.round(v));
-  const line = (name: string, r: Measures) => [name, r.n ?? `under ${MIN_GROUP}`, kg(r.kg), kg(r.median), kg(r.power), kg(r.transport), kg(r.cooking), kg(r.food), kg(r.goods), kg(r.waste_kg), r.people?.toFixed(1), kg(r.gen_litres), ...INDICATORS.map((i) => pct(r[i.id]))];
+  const line = (name: string, r: Measures) => [name, r.n ?? "hidden", kg(r.kg), kg(r.median), kg(r.power), kg(r.transport), kg(r.cooking), kg(r.food), kg(r.goods), kg(r.waste_kg), r.people?.toFixed(1), kg(r.gen_litres), ...INDICATORS.map((i) => pct(r[i.id]))];
   return csv(["State", "People", "Average kg CO2e a year", "Median kg", "Power kg", "Transport kg", "Cooking kg", "Food kg", "Shopping kg", "Waste kg", "People per home", "Generator litres per home a year", ...INDICATORS.map((i) => `% ${i.label}`)], [line("All", total), ...rows.map((r) => line(r.state, r))]);
 }
 /** One row per person, with no key, no id and only the month. Admins only. */

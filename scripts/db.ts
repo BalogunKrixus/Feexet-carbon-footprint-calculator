@@ -31,6 +31,8 @@ async function demo(db: Db) {
       promises: ACTIONS.filter(() => Math.random() < 0.06).map((a) => a.id), checkIn: Math.random() < 0.3 ? Object.fromEntries(ACTIONS.map((a) => [a.id, pick(["yes", "partly", "no"])])) : undefined,
     }));
   }
+  // Spread them over six months, with more lately, so the period filter and the charts have something to show.
+  await db.query("update responses set created_at = now() - make_interval(hours => (power(random(), 2) * 4300)::int) where source = 'demo'");
   for (let i = 0; i < 1500; i++) await db.query("insert into visits (id, started_at, furthest, source) values ($1, now() - make_interval(hours => $2::int), $3, $4)", [randomUUID(), Math.floor(Math.random() * 700), Math.random() < 0.5 ? MILESTONES.length - 1 : Math.floor(Math.random() * MILESTONES.length), pick([null, "whatsapp", "instagram"])]);
   console.log("Added 600 made-up people and 1,500 made-up visits.");
 }
