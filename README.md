@@ -1,4 +1,11 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GreenPrint
+
+A carbon footprint calculator for Nigeria, by Feexet. Puff-Puff, a small round guide, asks about an ordinary day and works out the footprint with you.
+
+- `components/journey/flow.ts` is the script: every question, answer, reaction and line he says.
+- `components/guide/` draws him. `cast.ts` lists his poses and the things he picks up; the pictures are in `public/art`.
+- `config/factors.ts` holds every number with its source. `engine/` does the sums and picks the advice from `content/actions.ts`.
+- `npm test` checks the sums, that all parts add up to the total, and the advice for 6,000 made-up people.
 
 ## Getting Started
 

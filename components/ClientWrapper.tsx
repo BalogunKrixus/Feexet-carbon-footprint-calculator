@@ -7,7 +7,7 @@ function AppLoader() {
     <div
       style={{
         minHeight: "100dvh",
-        background: "#0E8FA3",
+        background: "#FFCB4F",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -18,8 +18,8 @@ function AppLoader() {
           style={{
             width: 40,
             height: 40,
-            border: "2px solid rgba(255,255,255,0.3)",
-            borderTop: "2px solid #FFF0B8",
+            border: "3px solid rgba(11,46,69,0.2)",
+            borderTop: "3px solid #0B2E45",
             borderRadius: "50%",
             margin: "0 auto 16px",
             animation: "spin 0.8s linear infinite",
@@ -28,10 +28,9 @@ function AppLoader() {
         <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
         <p
           style={{
-            color: "#fff",
-            fontSize: 13,
+            color: "#0B2E45",
+            fontSize: 15,
             fontFamily: "system-ui, sans-serif",
-            letterSpacing: "0.05em",
           }}
         >
           Loading GreenPrint…

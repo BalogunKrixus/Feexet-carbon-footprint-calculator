@@ -7,7 +7,8 @@ export interface PowerAnswers {
   generatorFuelPerWeek: "a-few" | "jerry-can" | "two-cans" | "drum";
   hasSolarOrInverter: boolean;
   solarCoveragePercent: 0 | 25 | 50 | 75;
-  hasBorehole: boolean;
+  /** No longer asked. Kept so older saved answers still load. */
+  hasBorehole?: boolean;
   cooling: "fans" | "one-ac" | "several-ac";
 }
 
@@ -49,7 +50,7 @@ export type HomeType = "room" | "flat" | "bungalow" | "duplex";
 export type CategoryId = "power" | "transport" | "cooking" | "food" | "goods" | "waste";
 
 /** One source of emissions for one person for one year, small enough to explain and to act on. */
-export interface Line { id: string; category: CategoryId; label: string; kg: number }
+export interface Line { id: string; category: CategoryId; label: string; kg: number; /** Whole kilograms, rounded so all lines add up to the total. */ shown?: number }
 
 export interface CategoryResult { category: CategoryId; label: string; kg: number; share: number }
 

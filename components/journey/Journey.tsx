@@ -1,49 +1,41 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { AnimatePresence, MotionConfig, animate, motion } from "framer-motion";
+import nigeria from "@svg-maps/nigeria";
 import { useStore } from "@/store/store";
-import { World } from "@/components/world/World";
-import { calculate } from "@/engine/calculate";
-import { DEFAULT_CITIES, NIGERIAN_STATES, STATE_CITIES } from "@/config/questions";
-import type { GreenPrintState, HomeType } from "@/store/state";
+import { NIGERIAN_STATES } from "@/config/questions";
+import { FACTORS } from "@/config/factors";
+import { calculate, categoryKg } from "@/engine/calculate";
 import { withPromises } from "@/engine/recommend";
-import { CHAPTERS, visibleSteps, type Beat, type Question } from "./flow";
-import { Tile } from "./Tile";
+import type { GreenPrintState, HomeType } from "@/store/state";
+import { ART, FRIENDS, NAME, type Act, type Place, type Sprite } from "@/components/guide/cast";
+import { Img, Stage, preload } from "@/components/guide/Stage";
+import { CHAPTERS, hello, visibleSteps, type Beat, type Option, type Question, type Step } from "./flow";
 import { CheckInPanel, isDue } from "./CheckIn";
 import { ActionsPanel, BreakdownPanel, RevealPanel } from "./Results";
+import { formatKg } from "./format";
 
-/** Long enough to see the scene answer you before the next question arrives. */
-const REACT_MS = 1150;
+/** Long enough to enjoy what he does and read what he says. Tapping Next skips it. */
+const REACT_MS = 2300;
+/** How big the cloud over his head is for a yearly footprint, 0 to 1. Area follows the weight. */
+export const cloudSize = (kg: number, full: number) => Math.min(1, Math.sqrt(kg / full));
+const FULL_YEAR = 9000, FULL_PART = 3500;
 
 export function Journey() {
   const s = useStore();
   const [ready, setReady] = useState(false);
   const [dir, setDir] = useState(1);
-  const [calm, setCalm] = useState(false);
-  const [compact, setCompact] = useState(false);
-  const [panelH, setPanelH] = useState(320);
-  const panel = useRef<HTMLDivElement>(null);
+  /** What he is doing because of the last thing you did. */
+  const [act, setAct] = useState<Act | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const [party, setParty] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const main = useRef<HTMLElement>(null);
 
   useEffect(() => { Promise.resolve(useStore.persist?.rehydrate()).then(() => { const st = useStore.getState(); if (st.result && isDue(st)) st.setCurrentStep("checkin"); setReady(true); }); }, []);
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 899px)");
-    const on = () => setCompact(mq.matches);
-    on(); mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
 
-  const steps = visibleSteps(s.answers);
-  const step = steps.find((x) => x.id === s.currentStep) ?? steps[0];
-
-  useLayoutEffect(() => {
-    const el = panel.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setPanelH(el.offsetHeight));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [ready]);
+  const steps = visibleSteps(s.answers), at = Math.max(0, steps.findIndex((x) => x.id === s.currentStep)), step = steps[at];
 
   const go = useCallback((delta: 1 | -1) => {
     clearTimeout(timer.current);
@@ -51,127 +43,183 @@ export function Journey() {
     const next = list[list.findIndex((x) => x.id === st.currentStep) + delta];
     if (!next) return;
     if (next.kind === "reading") st.setResult(calculate(st));
-    setDir(delta);
+    setDir(delta); setAct(null); setLeaving(false);
     st.setCurrentStep(next.kind === "reading" && delta < 0 ? "beat-power" : next.id);
   }, []);
 
+  /** Let him react, then move on. */
+  const react = useCallback((a: Act) => { setAct(a); setLeaving(true); clearTimeout(timer.current); timer.current = setTimeout(() => go(1), REACT_MS); }, [go]);
+
   useEffect(() => {
-    panel.current?.scrollTo({ top: 0 });
-    if (step.id !== "welcome") panel.current?.querySelector<HTMLElement>("h1,h2")?.focus({ preventScroll: true });
+    main.current?.querySelector(".gp-scroll")?.scrollTo({ top: 0 });
+    if (step.id !== "welcome") main.current?.querySelector<HTMLElement>("h1,h2")?.focus({ preventScroll: true });
+    const ahead = steps.slice(at, at + 3).flatMap((x): (Sprite | undefined)[] => x.kind === "question" ? [x.act.pose, x.act.prop, ...x.options(s.answers).flatMap((o) => [o.act.pose, o.act.prop, o.art])] : []);
+    preload(["walk", ...ahead, ...(at < 3 ? (["wave", "delight", "present", "ready", ...FRIENDS] as Sprite[]) : []), ...(step.kind === "question" || step.kind === "beat" ? (["lift", "strain", "cloud"] as Sprite[]) : []), ...(step.place === "power" ? (["notes", "jump", "strong", "proud"] as Sprite[]) : [])]);
     return () => clearTimeout(timer.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step.id]);
 
-  const pick = (question: Question, value: string, patch: Record<string, unknown>) => {
+  const pick = (question: Question, o: Option) => {
     if (question.multi) {
-      const cur = (s.answers.cooking?.secondaryFuels ?? []) as string[];
-      s.patchAnswers("cooking", { secondaryFuels: (cur.includes(value) ? cur.filter((f) => f !== value) : [...cur, value]) as never });
+      const cur = (s.answers.cooking?.secondaryFuels ?? []) as string[], on = !cur.includes(o.value);
+      s.patchAnswers("cooking", { secondaryFuels: (on ? [...cur, o.value] : cur.filter((f) => f !== o.value)) as never });
+      setAct(on ? o.act : null);
       return;
     }
     // Changing the main fuel must not leave the same fuel listed as a second one.
-    if (question.id === "cook-main") patch = { ...patch, secondaryFuels: (s.answers.cooking?.secondaryFuels ?? []).filter((f) => f !== value) };
-    if (question.category === "profile") s.setHomeType(value as HomeType); else s.patchAnswers(question.category, patch as never);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => go(1), REACT_MS);
+    const patch = question.id === "cook-main" ? { ...o.patch, secondaryFuels: (s.answers.cooking?.secondaryFuels ?? []).filter((f) => f !== o.value) } : o.patch;
+    if (question.category === "profile") s.setHomeType(o.value as HomeType); else s.patchAnswers(question.category, patch as never);
+    react(o.act);
   };
 
-  const promises = s.plan.addedActions, after = s.result ? withPromises(s, s.result, promises).tonnes : 0;
-  const haze = step.place === "result" ? Math.max(0, Math.min(1, (after - 0.8) / 5)) * (promises.length ? 0.55 : 1) : step.kind === "beat" && step.id !== "beat-food" ? 0.18 : 0;
-  const reset = () => { s.reset(); setDir(-1); };
+  const soFar = useMemo(() => calculate(s).kg, [s]);
+  if (!ready) return <div className="gp-shell" data-place="hello" />;
 
-  if (!ready) return <div className="gp-shell" style={{ background: "#9FD0D8" }} />;
+  const promises = s.plan.addedActions, after = s.result ? withPromises(s, s.result, promises) : undefined;
+  const scene = sceneFor(step, s, act, after?.tonnes);
+  const results = step.kind === "reveal" || step.kind === "breakdown" || step.kind === "actions" || step.kind === "checkin";
+  const people = step.kind === "home" ? s.profile.householdSize - 1 : 0;
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className={`gp-shell ${calm ? "gp-calm" : ""} ${step.place === "power" ? "gp-night" : ""}`} data-kind={step.kind}>
-        <div className="gp-world" style={compact ? { height: `calc(100dvh - ${Math.max(0, panelH - 22)}px)` } : undefined}>
-          <World place={step.place} dir={dir} state={s} haze={haze} promises={promises} compact={compact}
-            onPickState={step.kind === "map" ? (name) => s.setLocation(name, "") : undefined} />
+      <main ref={main} className="gp-shell" data-place={step.place} data-kind={step.kind} data-options={step.kind === "question" ? step.options(s.answers).length : undefined}>
+        {!results && <header className="gp-top">
+          {at > 1 && step.kind !== "reading" ? <button type="button" className="gp-round" onClick={() => go(-1)} aria-label="Go back"><Chevron /></button> : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <span className="gp-logo"><img src={LOGO} alt="GreenPrint by Feexet" /></span>
+          )}
+          {CHAPTERS.includes(step.place) && <Progress steps={steps} at={at} />}
+          {CHAPTERS.includes(step.place) && <SoFar kg={soFar} />}
+        </header>}
+
+        <div className="gp-scroll">
+          <Stage place={step.place} act={scene.act} results={results} dir={dir} cloud={scene.cloud} people={people} confetti={party} label={`${NAME}, your guide`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {results && <span className="gp-logo st-logo"><img src={LOGO} alt="GreenPrint by Feexet" /></span>}
+            {step.kind === "map" && <MapPick value={s.profile.state} onPick={(name) => { s.setLocation(name, ""); react({ pose: "delight", say: hello(name) }); }} />}
+          </Stage>
+
+          <section className="gp-side">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div key={step.id} className="gp-step" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
+                {step.kind === "welcome" && <Talk title={<>Hi! I’m {NAME}.</>} h1><p>Cooking, moving around, putting on the gen… it all leaves carbon in the air. Let’s work out your carbon footprint together.</p></Talk>}
+                {step.kind === "welcome" && <div className="gp-do"><button type="button" className="gp-btn" onClick={() => go(1)}>Let’s go</button><p className="gp-small">About 4 minutes. No sign-up. Your answers stay on this device.</p></div>}
+
+                {step.kind === "name" && <Name act={act} onType={(a) => setAct(a)} onDone={(n) => { s.setFirstName(n); react({ pose: "delight", say: `${n}! Lovely name. Nice to meet you.` }); }} onNext={() => go(1)} busy={leaving} />}
+
+                {step.kind === "map" && <Where act={act} name={s.profile.firstName} busy={leaving} onNext={() => go(1)} onPick={(n) => { s.setLocation(n, ""); react({ pose: "delight", say: hello(n) }); }} picked={s.profile.state} />}
+
+                {step.kind === "home" && <Household onNext={() => go(1)} />}
+
+                {step.kind === "question" && <Ask question={step} state={s} act={act} busy={leaving} onPick={pick} onNext={() => { if (step.multi && !s.answers.cooking?.secondaryFuels) s.patchAnswers("cooking", { secondaryFuels: [] }); go(1); }} />}
+
+                {step.kind === "beat" && <BeatPanel beat={step} state={s} onNext={() => go(1)} />}
+                {step.kind === "reading" && <Reading name={s.profile.firstName} onDone={() => go(1)} />}
+                {step.kind === "reveal" && s.result && <RevealPanel state={s} result={s.result} onNext={() => go(1)} />}
+                {step.kind === "breakdown" && s.result && <BreakdownPanel state={s} result={s.result} onNext={() => go(1)} onBack={() => go(-1)} />}
+                {step.kind === "actions" && s.result && <ActionsPanel state={s} result={s.result} onToggle={(id) => { const on = !promises.includes(id); s.toggleAction(id); if (on) { setParty(Date.now()); setAct({ pose: "jump" }); clearTimeout(timer.current); timer.current = setTimeout(() => setAct(null), 1500); } }} onBack={() => go(-1)} onReset={() => { s.reset(); setDir(-1); setAct(null); }} />}
+                {step.kind === "checkin" && s.result && <CheckInPanel state={s} result={s.result} onAnswer={(k) => setAct({ pose: k === "yes" ? "jump" : k === "partly" ? "thumbs" : "ready" })} onDone={(a) => { s.checkIn(a); setDir(1); setAct(null); s.setCurrentStep("actions"); }} />}
+              </motion.div>
+            </AnimatePresence>
+          </section>
         </div>
-
-        <header className="gp-top">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={LOGO} alt="GreenPrint by Feexet" />
-          <button type="button" onClick={() => setCalm((v) => !v)} aria-pressed={calm}>{calm ? "Play motion" : "Pause motion"}</button>
-        </header>
-
-        <section ref={panel} className="gp-panel">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={step.id} initial={{ opacity: 0, x: 24 * dir }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 * dir }} transition={{ duration: 0.22 }}>
-              {CHAPTERS.some((c) => c.place === step.place) && <DayTrack stepId={step.id} state={s} onBack={() => go(-1)} />}
-              {step.kind === "welcome" && <Welcome onNext={() => go(1)} />}
-              {step.kind === "map" && <Where onNext={() => go(1)} />}
-              {step.kind === "home" && <Household onNext={() => go(1)} />}
-              {step.kind === "question" && <Ask question={step} state={s} onPick={pick} onNext={() => { if (!s.answers.cooking?.secondaryFuels) s.patchAnswers("cooking", { secondaryFuels: [] }); go(1); }} />}
-              {step.kind === "beat" && <BeatPanel beat={step} state={s} onNext={() => go(1)} />}
-              {step.kind === "reading" && <Reading onDone={() => go(1)} />}
-              {step.kind === "reveal" && s.result && <RevealPanel state={s} result={s.result} onNext={() => go(1)} />}
-              {step.kind === "breakdown" && s.result && <BreakdownPanel state={s} result={s.result} onNext={() => go(1)} onBack={() => go(-1)} />}
-              {step.kind === "actions" && s.result && <ActionsPanel state={s} result={s.result} onToggle={s.toggleAction} onBack={() => go(-1)} onReset={reset} />}
-              {step.kind === "checkin" && s.result && <CheckInPanel state={s} result={s.result} onDone={(a) => { s.checkIn(a); setDir(1); s.setCurrentStep("actions"); }} />}
-            </motion.div>
-          </AnimatePresence>
-        </section>
       </main>
     </MotionConfig>
   );
 }
 
 const LOGO = "/logo.svg";
+const Chevron = () => <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4L6.5 10l6 6" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
-/** Progress as a day: the sun travels from 6 am to 8 pm. */
-function DayTrack({ stepId, state, onBack }: { stepId: string; state: GreenPrintState; onBack: () => void }) {
-  const list = visibleSteps(state.answers).filter((x) => CHAPTERS.some((c) => c.place === x.place));
-  const i = list.findIndex((x) => x.id === stepId), ch = CHAPTERS.findIndex((c) => c.place === list[i].place);
-  const inCh = list.filter((x) => x.place === list[i].place), t = (ch + inCh.findIndex((x) => x.id === stepId) / inCh.length) / CHAPTERS.length;
-  const night = CHAPTERS[ch].place === "power";
+/** Where he is and what he is doing, on every screen. */
+function sceneFor(step: Step, s: GreenPrintState, act: Act | null, after?: number): { act: Act; cloud?: number } {
+  if (step.kind === "beat") { const kg = categoryKg(s, step.category); return { act: { pose: kg > 700 ? "strain" : "lift" }, cloud: cloudSize(kg, FULL_PART) }; }
+  if (step.kind === "reading") return { act: { pose: "notes" } };
+  if (step.kind === "reveal" && s.result) return { act: { pose: s.result.tonnes > FACTORS.benchmarks.target2030 ? "strain" : "lift" }, cloud: cloudSize(s.result.kg, FULL_YEAR) };
+  if (step.kind === "actions" && after !== undefined) return act ? { act } : { act: { pose: after > FACTORS.benchmarks.target2030 ? "strain" : "lift" }, cloud: cloudSize(after * 1000, FULL_YEAR) };
+  if (act) return { act };
+  if (step.kind === "question") return { act: step.act };
+  return { act: { pose: ({ welcome: "wave", name: "ready", map: "present", home: "ready", breakdown: "present", checkin: "wave" } as Record<string, Sprite>)[step.kind] ?? "ready" } };
+}
+
+/** One bar per part of the day, so the end is always in sight. */
+function Progress({ steps, at }: { steps: Step[]; at: number }) {
+  const parts = CHAPTERS.map((c) => { const mine = steps.map((x, i) => [x, i] as const).filter(([x]) => x.place === c); const done = mine.filter(([, i]) => i < at).length; return { c, fill: done / mine.length }; });
+  const inside = steps.filter((x) => CHAPTERS.includes(x.place)), n = inside.findIndex((x) => x.id === steps[at].id);
+  return <div className="gp-progress" role="progressbar" aria-label="Your progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((n / inside.length) * 100)}>{parts.map((p) => <i key={p.c}><b style={{ transform: `scaleX(${p.fill})` }} /></i>)}</div>;
+}
+
+/** A number that rolls to its new value. */
+export function Roll({ to, show }: { to: number; show: (n: number) => string }) {
+  const [n, setN] = useState(to), last = useRef(to);
+  useEffect(() => { const a = animate(last.current, to, { duration: 0.9, ease: [0.2, 0.7, 0.2, 1], onUpdate: (v) => { last.current = v; setN(v); } }); return () => a.stop(); }, [to]);
+  return <>{show(n)}</>;
+}
+
+/** The running total. It is the same sum the last page shows, so the two always match. */
+function SoFar({ kg }: { kg: number }) {
   return (
-    <div className="gp-track">
-      <button type="button" onClick={onBack} aria-label="Go back"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4L6.5 10l6 6" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" /></svg></button>
-      <div className="gp-track-line" role="progressbar" aria-valuenow={Math.round(t * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Progress through the day">
-        <motion.i initial={false} animate={{ width: `${t * 100}%` }} /><motion.b initial={false} animate={{ left: `${t * 100}%` }} className={night ? "is-moon" : ""} />
-      </div>
-      <span><strong>{CHAPTERS[ch].time}</strong> {CHAPTERS[ch].label}</span>
+    <span className="gp-sofar" data-empty={!kg || undefined} title="Your carbon so far, for a year">
+      <motion.img key={kg} src={`${ART}cloud.webp`} alt="" initial={{ scale: 1.45 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 300, damping: 10 }} />
+      <span><b><Roll to={kg} show={formatKg} /></b><small>so far</small></span>
+    </span>
+  );
+}
+
+/** His speech bubble. The question sits in it, and so does what he says back. */
+export function Talk({ title, children, h1, say }: { title: ReactNode; children?: ReactNode; h1?: boolean; say?: string }) {
+  const H = h1 ? "h1" : "h2";
+  return (
+    <div className="gp-talk" data-say={say ? true : undefined}>
+      <H tabIndex={-1} id="gp-q" className={say ? "gp-away" : undefined}>{title}</H>
+      <div className={say ? "gp-away" : undefined}>{children}</div>
+      <p className="gp-say" role="status">{say && <motion.span key={say} initial={{ opacity: 0, scale: 0.86 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 420, damping: 18 }}>{say}</motion.span>}</p>
     </div>
   );
 }
 
-function Welcome({ onNext }: { onNext: () => void }) {
-  const saved = useStore((s) => s.profile.firstName), setFirstName = useStore((s) => s.setFirstName);
-  const [name, setName] = useState(saved);
+const NextButton = ({ busy, onClick, label = "Next" }: { busy?: boolean; onClick: () => void; label?: string }) => <button type="button" className="gp-btn" data-busy={busy || undefined} style={{ "--ms": `${REACT_MS}ms` } as CSSProperties} onClick={onClick}><span>{label}</span></button>;
+
+function Name({ act, busy, onType, onDone, onNext }: { act: Act | null; busy: boolean; onType: (a: Act | null) => void; onDone: (n: string) => void; onNext: () => void }) {
+  const [name, setName] = useState(useStore.getState().profile.firstName);
+  const good = name.trim();
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) { setFirstName(name.trim()); onNext(); } }}>
-      <h1 tabIndex={-1} className="gp-hero">What does one day of your life leave behind?</h1>
-      <p className="gp-lead">Walk through your day, from sunrise to when light goes. We’ll show you what it leaves in the air, and ideas that fit how you really live.</p>
-      <label className="gp-label" htmlFor="first-name">What should we call you?</label>
-      <div className="gp-inline">
-        <input id="first-name" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your first name" maxLength={30} />
-        <button className="gp-btn" disabled={!name.trim()}>Start my day</button>
+    <form onSubmit={(e) => { e.preventDefault(); if (busy) onNext(); else if (good) onDone(good); }}>
+      <Talk title="First things first. What’s your name?" say={act?.say} />
+      <div className="gp-do">
+        <input id="first-name" className="gp-input" aria-label="Your first name" autoComplete="given-name" autoCapitalize="words" value={name} maxLength={24} placeholder="Type your first name" readOnly={busy}
+          onChange={(e) => { setName(e.target.value); onType(e.target.value.trim() ? { pose: "think" } : null); }} />
+        <button className="gp-btn" disabled={!good} data-busy={busy || undefined} style={{ "--ms": `${REACT_MS}ms` } as CSSProperties}><span>{busy ? "Next" : "That’s me"}</span></button>
       </div>
-      <p className="gp-small">About 4 minutes. No sign up. Your answers stay on this device.</p>
     </form>
   );
 }
 
-function Where({ onNext }: { onNext: () => void }) {
-  const { firstName, state, city } = useStore((s) => s.profile), setLocation = useStore((s) => s.setLocation);
-  const [text, setText] = useState("");
-  const found = text.trim() ? NIGERIAN_STATES.filter((x) => x.toLowerCase().includes(text.trim().toLowerCase())).slice(0, 6) : [];
-  const areas = state ? STATE_CITIES[state] ?? DEFAULT_CITIES : [];
+const MAP_NAME: Record<string, string> = { "Federal Capital Territory": "FCT (Abuja)", Nassarawa: "Nasarawa" };
+const SHAPES = nigeria.locations.map((l) => ({ name: MAP_NAME[l.name] ?? l.name, path: l.path }));
+function MapPick({ value, onPick }: { value: string; onPick: (s: string) => void }) {
+  const chosen = SHAPES.find((x) => x.name === value);
+  return (
+    <motion.svg className="st-map" viewBox={nigeria.viewBox} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 160, damping: 16, delay: 0.25 }} aria-hidden="true">
+      <g transform="translate(0 9)" fill="#2F9AA4">{SHAPES.map((x) => <path key={x.name} d={x.path} />)}</g>
+      {SHAPES.map((x) => <path key={x.name} d={x.path} className="st-state" onClick={() => onPick(x.name)}><title>{x.name}</title></path>)}
+      {chosen && <motion.path key={chosen.name} d={chosen.path} fill="#FF7A5C" stroke="#fff" strokeWidth={3} strokeLinejoin="round" initial={{ y: 0 }} animate={{ y: -9 }} transition={{ type: "spring", stiffness: 300, damping: 9 }} pointerEvents="none" />}
+    </motion.svg>
+  );
+}
+
+const COMMON = ["Lagos", "FCT (Abuja)", "Rivers", "Oyo", "Kano", "Ogun"];
+function Where({ act, name, picked, busy, onPick, onNext }: { act: Act | null; name: string; picked: string; busy: boolean; onPick: (s: string) => void; onNext: () => void }) {
+  const [text, setText] = useState(""), [had] = useState(!!picked);
+  const t = text.trim().toLowerCase(), found = busy && !t && !COMMON.includes(picked) ? [picked, ...COMMON.slice(0, 5)] : t ? NIGERIAN_STATES.filter((x) => x.toLowerCase().includes(t)).sort((a, b) => +b.toLowerCase().startsWith(t) - +a.toLowerCase().startsWith(t)).slice(0, 6) : COMMON;
   return (
     <div>
-      <h2 tabIndex={-1}>{state ? `${state}. Which part?` : `Good morning, ${firstName}. Where are you waking up?`}</h2>
-      {!state ? (
-        <>
-          <p className="gp-lead">Tap your state on the map, or type it.</p>
-          <input id="state-search" className="gp-input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search for your state" aria-label="Search for your state" onKeyDown={(e) => e.key === "Enter" && found[0] && setLocation(found[0], "")} />
-          <div className="gp-chips">{found.map((x) => <button type="button" key={x} onClick={() => setLocation(x, "")}>{x}</button>)}{text.trim() && !found.length && <p className="gp-small">No state matches “{text}”. Check the spelling or use the map.</p>}</div>
-        </>
-      ) : (
-        <>
-          <div className="gp-chips" role="radiogroup" aria-label="City or area">{areas.map((x) => <button type="button" role="radio" aria-checked={city === x} data-on={city === x || undefined} key={x} onClick={() => setLocation(state, x)}>{x}</button>)}</div>
-          <div className="gp-actions"><button type="button" className="gp-btn" disabled={!city} onClick={onNext}>Continue</button><button type="button" className="gp-link" onClick={() => { setText(""); setLocation("", ""); }}>Change state</button></div>
-        </>
-      )}
+      <Talk title={`So, ${name}, which state do you live in?`} say={act?.say} />
+      <div className="gp-do">
+        <input id="state-search" className="gp-input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search, or tap the map" aria-label="Search for your state" onKeyDown={(e) => e.key === "Enter" && found[0] && t && onPick(found[0])} />
+        <div className="gp-chips" role="group" aria-label="States">{found.map((x) => <button type="button" key={x} aria-pressed={picked === x} data-on={picked === x || undefined} data-busy={(busy && picked === x) || undefined} style={{ "--ms": `${REACT_MS}ms` } as CSSProperties} onClick={() => (busy && picked === x ? onNext() : onPick(x))}><span>{x}</span></button>)}{t && !found.length && <p className="gp-small">I can’t find “{text}”. Check the spelling, or tap the map.</p>}</div>
+        {had && !busy && <NextButton onClick={onNext} />}
+      </div>
     </div>
   );
 }
@@ -180,30 +228,40 @@ function Household({ onNext }: { onNext: () => void }) {
   const n = useStore((s) => s.profile.householdSize), set = useStore((s) => s.setHouseholdSize);
   return (
     <div>
-      <h2 tabIndex={-1}>Who’s at home with you?</h2>
-      <p className="gp-lead">Count everyone who lives there, including you. We share the light and cooking between all of you.</p>
-      <div className="gp-stepper">
-        <button type="button" aria-label="One person fewer" disabled={n <= 1} onClick={() => set(n - 1)}>−</button>
-        <output aria-live="polite"><b>{n >= 12 ? "12+" : n}</b>{n === 1 ? "Just me" : "people"}</output>
-        <button type="button" aria-label="One person more" disabled={n >= 12} onClick={() => set(n + 1)}>+</button>
+      <Talk title="How many of you live at home?"><p>Count yourself too. You all share the light and the cooking.</p></Talk>
+      <div className="gp-do">
+        <div className="gp-stepper">
+          <button type="button" aria-label="One person fewer" disabled={n <= 1} onClick={() => set(n - 1)}>−</button>
+          <output aria-live="polite"><motion.b key={n} initial={{ scale: 1.35 }} animate={{ scale: 1 }}>{n >= 12 ? "12+" : n}</motion.b><span>{n === 1 ? "just me" : "people"}</span></output>
+          <button type="button" aria-label="One person more" disabled={n >= 12} onClick={() => set(n + 1)}>+</button>
+        </div>
+        <NextButton onClick={onNext} />
       </div>
-      <button type="button" className="gp-btn gp-wide" onClick={onNext}>Continue</button>
     </div>
   );
 }
 
-function Ask({ question, state, onPick, onNext }: { question: Question; state: GreenPrintState; onPick: (q: Question, v: string, p: Record<string, unknown>) => void; onNext: () => void }) {
+function Ask({ question, state, act, busy, onPick, onNext }: { question: Question; state: GreenPrintState; act: Act | null; busy: boolean; onPick: (q: Question, o: Option) => void; onNext: () => void }) {
   const options = question.options(state.answers), sel = question.selected(state.answers, state);
-  const on = (v: string) => (Array.isArray(sel) ? sel.includes(v) : sel === v);
-  const count = Array.isArray(sel) ? sel.length : 0;
+  // Coming back to an answered question offers Next. A first answer moves on by itself, so nothing on the page shifts.
+  const [fresh] = useState(sel === undefined);
+  const on = (v: string) => (Array.isArray(sel) ? sel.includes(v) : sel === v), some = Array.isArray(sel) ? sel.length > 0 : sel !== undefined;
   return (
     <div>
-      <h2 tabIndex={-1} id="gp-q">{question.title}</h2>
-      {question.hint && <p className="gp-lead">{question.hint}</p>}
-      <div className="gp-grid" data-n={options.length} role={question.multi ? "group" : "radiogroup"} aria-labelledby="gp-q">
-        {options.map((o) => <Tile key={o.value} {...o} selected={on(o.value)} multi={question.multi} onClick={() => onPick(question, o.value, o.patch)} />)}
+      <Talk title={question.title} say={act?.say}>{question.hint && <p>{question.hint}</p>}</Talk>
+      <div className="gp-do">
+        <div className="gp-opts" data-n={options.length} data-art={options.every((o) => o.art) || undefined} role={question.multi ? "group" : "radiogroup"} aria-labelledby="gp-q">
+          {options.map((o, i) => (
+            <motion.button key={o.value} type="button" role={question.multi ? "checkbox" : "radio"} aria-checked={on(o.value)} data-on={on(o.value) || undefined} data-busy={(busy && !question.multi && on(o.value)) || undefined} className="gp-opt" style={{ "--ms": `${REACT_MS}ms` } as CSSProperties} onClick={() => (busy && !question.multi && on(o.value) ? onNext() : onPick(question, o))}
+              initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + i * 0.045, type: "spring", stiffness: 320, damping: 24 }} whileTap={{ scale: 0.96 }}>
+              {o.art && <span className="gp-opt-art" aria-hidden="true"><Img n={o.art} /></span>}
+              <span className="gp-opt-text">{o.label}{o.note && <small>{o.note}</small>}</span>
+              <span className="gp-tick" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+            </motion.button>
+          ))}
+        </div>
+        {(question.multi || (some && !busy && !fresh)) && <NextButton onClick={onNext} label={question.multi && !some ? "Nothing else" : "Next"} />}
       </div>
-      {question.multi && <button type="button" className="gp-btn gp-wide" onClick={onNext}>{count ? "Continue" : "Nothing else"}</button>}
     </div>
   );
 }
@@ -211,16 +269,16 @@ function Ask({ question, state, onPick, onNext }: { question: Question; state: G
 function BeatPanel({ beat, state, onNext }: { beat: Beat; state: GreenPrintState; onNext: () => void }) {
   return (
     <div>
-      <h2 tabIndex={-1} className="gp-beat">{beat.big(state)} <span>{beat.unit}</span></h2>
-      <p className="gp-lead">{beat.text(state)}</p>
-      <button type="button" className="gp-btn gp-wide" onClick={onNext}>{beat.next}</button>
+      <Talk title={<span className="gp-big">{beat.big(state)} <small>{beat.unit}</small></span>}><p>{beat.text(state)}</p></Talk>
+      <div className="gp-do"><button type="button" className="gp-btn" onClick={onNext}>{beat.next}</button></div>
     </div>
   );
 }
 
-function Reading({ onDone }: { onDone: () => void }) {
+function Reading({ name, onDone }: { name: string; onDone: () => void }) {
   const done = useRef(onDone);
-  useEffect(() => { const t = setTimeout(() => done.current(), 2600); return () => clearTimeout(t); }, []);
-  return <div className="gp-reading"><h2 tabIndex={-1}>A new morning. Adding up your day.</h2><div><motion.i initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ duration: 2.4, ease: "easeInOut" }} /></div></div>;
+  useEffect(() => { const t = setTimeout(() => done.current(), 3000); return () => clearTimeout(t); }, []);
+  return <div><Talk title={`One moment, ${name}…`}><p>Carry the one… plus the danfo… plus the pot of rice…</p></Talk><div className="gp-do"><div className="gp-load"><motion.i initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 2.8, ease: "easeInOut" }} /></div></div></div>;
 }
 
+export type { Place };

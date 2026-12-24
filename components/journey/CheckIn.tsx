@@ -25,25 +25,25 @@ export function saveReminder(name: string, titles: string[]) {
 const ANSWERS: [Kept, string][] = [["yes", "Yes"], ["partly", "Sometimes"], ["no", "Not yet"]];
 
 /** 30 days on: how did the promises go? No marks, only a next step. */
-export function CheckInPanel({ state, result, onDone }: { state: GreenPrintState; result: Result; onDone: (a: Record<string, Kept>) => void }) {
+export function CheckInPanel({ state, result, onDone, onAnswer }: { state: GreenPrintState; result: Result; onAnswer: (k: Kept) => void; onDone: (a: Record<string, Kept>) => void }) {
   const mine = adviceFor(state, result).filter((a) => state.plan.addedActions.includes(a.id));
   const [got, setGot] = useState<Record<string, Kept>>({});
   const all = mine.every((a) => got[a.id]), kept = mine.filter((a) => got[a.id] === "yes" || got[a.id] === "partly");
   const now = withPromises(state, result, mine.filter((a) => got[a.id] === "yes").map((a) => a.id)).tonnes;
   return (
-    <div>
-      <h2 tabIndex={-1}>Welcome back, {state.profile.firstName}. How did it go?</h2>
-      <p className="gp-lead">Be honest. Nobody else sees this.</p>
+    <div className="gp-sheet">
+      <h2 tabIndex={-1}>{state.profile.firstName}! You came back. How did it go?</h2>
+      <p className="gp-lead">Be honest. Only you and I can see this.</p>
       <ul className="gp-check">
         {mine.map((a) => (
           <li key={a.id}><b id={`c-${a.id}`}>{a.title}</b>
-            <div className="gp-chips" role="radiogroup" aria-labelledby={`c-${a.id}`}>{ANSWERS.map(([v, l]) => <button type="button" role="radio" key={v} aria-checked={got[a.id] === v} data-on={got[a.id] === v || undefined} onClick={() => setGot({ ...got, [a.id]: v })}>{l}</button>)}</div>
+            <div className="gp-chips" role="radiogroup" aria-labelledby={`c-${a.id}`}>{ANSWERS.map(([v, l]) => <button type="button" role="radio" key={v} aria-checked={got[a.id] === v} data-on={got[a.id] === v || undefined} onClick={() => { setGot({ ...got, [a.id]: v }); onAnswer(v); }}>{l}</button>)}</div>
             {got[a.id] === "no" && <p>Start smaller: {a.first}</p>}
           </li>
         ))}
       </ul>
       {all && <p className="gp-lead" role="status">{kept.length === 0 ? "That’s all right. Pick the easiest one and give it one week." : now < result.tonnes ? `Living like this for a year takes you from ${result.tonnes.toFixed(1)} to about ${now.toFixed(1)} tonnes. Keep going.` : "Good start. Doing it sometimes is how it becomes always."}</p>}
-      <button type="button" className="gp-btn gp-wide" disabled={!all} onClick={() => onDone(got)}>Plan my next 30 days</button>
+      <button type="button" className="gp-btn" disabled={!all} onClick={() => onDone(got)}>Plan my next 30 days</button>
     </div>
   );
 }

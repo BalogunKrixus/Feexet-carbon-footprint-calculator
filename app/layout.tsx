@@ -8,11 +8,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "GreenPrint: Know your carbon footprint",
-  description: "A personalised carbon footprint calculator built for the Nigerian community by Feexet.",
+  description: "Meet Puff-Puff. Answer his questions about an ordinary Nigerian day and he’ll work out your carbon footprint with you. By Feexet.",
   keywords: ["carbon footprint", "Nigeria", "climate", "sustainability", "Feexet"],
 };
 
-export const viewport: Viewport = { themeColor: "#0E8FA3" };
+export const viewport: Viewport = { themeColor: "#FFCB4F" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

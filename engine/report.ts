@@ -1,7 +1,7 @@
 import { FACTORS } from "@/config/factors";
 import type { GreenPrintState, Result } from "@/store/state";
 import { withPromises, type Advice } from "./recommend";
-import { explain, headline, kgText, meaning, picture, strengths } from "./insights";
+import { explain, headline, kgText, meaning, picture, strengths, trees } from "./insights";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const WHEN = { week: "This week", months: "Next few months", bigger: "A bigger move" };
@@ -19,6 +19,7 @@ const METHOD: [string, string, string][] = [
   ["Rubbish", `${FACTORS.bands.wasteKgPerYear} kg of rubbish a year`, "World Bank average for Sub-Saharan Africa, with the IPCC method for dumpsites and burning"],
   ["Cooking with a second fuel", "A quarter of the home’s cooking", "Scaled from the 96 kg of gas an average household buys a year (NBS energy survey, 2024)"],
   ["Average Nigerian", `${FACTORS.benchmarks.nigeria} tonnes`, "Our World in Data, 2024. Counts all emissions inside Nigeria, so it is a guide, not a like-for-like match"],
+  ["Trees, for comparison", `About ${FACTORS.compare.treeKgPerYear} kg a grown tree a year`, "European Commission, MapMyTree. A round guide: it varies by species and age"],
   ["World average and 2030 goal", `${FACTORS.benchmarks.world} and ${FACTORS.benchmarks.target2030} tonnes`, "Hot or Cool Institute, 1.5-Degree Lifestyles"],
 ];
 
@@ -40,11 +41,11 @@ table{width:100%;border-collapse:collapse;font-size:13px}td{padding:8px 10px 8px
 </style></head><body><main>
 <header><b>GreenPrint</b><span>${esc(date)}${place ? `<br>${esc(place)}` : ""}</span></header>
 <h1>${esc(headline(state, result))}</h1><p>${esc(meaning(result))}</p>
-<div class="big"><b>${result.tonnes.toFixed(1)}</b><span>tonnes of CO₂ equivalent in a year, most likely between ${result.low.toFixed(1)} and ${result.high.toFixed(1)}.<br>Picture ${esc(picture(result.kg))}.</span></div>
+<div class="big"><b>${result.tonnes.toFixed(1)}</b><span>tonnes of CO₂ equivalent in a year, most likely between ${result.low.toFixed(1)} and ${result.high.toFixed(1)}.<br>Picture ${esc(picture(result.kg))}, or what about ${trees(result.kg)} grown trees take in over a year.</span></div>
 ${scale.map(([l, v, c]) => `<div class="row"><span>${l}</span><i style="width:${(v / max) * 100}%;background:${c}"></i><span>${v.toFixed(1)}</span></div>`).join("")}
 ${good.length ? `<h2>What you’re already doing well</h2><ul class="good">${good.map((g) => `<li>${esc(g)}</li>`).join("")}</ul>` : ""}
 <h2>Where it comes from</h2>
-${result.categories.map((c) => `<section class="c"><h3><span>${c.label}</span><span>${kgText(c.kg)}, ${c.share}%</span></h3>${result.lines.filter((l) => l.category === c.category).sort((x, y) => y.kg - x.kg).map((l) => `<p><b>${esc(l.label)}, ${kgText(l.kg)}.</b> ${esc(explain(l, state))}</p>`).join("")}</section>`).join("")}
+${result.categories.map((c) => `<section class="c"><h3><span>${c.label}</span><span>${kgText(c.kg)}, ${c.share}%</span></h3>${result.lines.filter((l) => l.category === c.category).sort((x, y) => y.kg - x.kg).map((l) => `<p><b>${esc(l.label)}, ${kgText(l.shown ?? l.kg)}.</b> ${esc(explain(l, state))}</p>`).join("")}</section>`).join("")}
 <h2>${promised ? `Your promises, down to ${after.tonnes.toFixed(1)} tonnes` : "Ideas that fit your life"}</h2>
 ${ideas.map((a) => `<div class="idea"><b>${esc(a.title)}</b><p>${esc(a.why)}</p><p><b>First step:</b> ${esc(a.first)}</p><small>${WHEN[a.when]}. ${esc(a.good ?? `Takes off about ${kgText(a.kg)} a year`)}.</small></div>`).join("")}
 <h2>How we worked it out</h2>

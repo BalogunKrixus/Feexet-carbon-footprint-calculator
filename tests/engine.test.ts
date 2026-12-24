@@ -56,6 +56,8 @@ test("6,000 different people: totals add up, advice fits, savings are real, no m
   for (const s of everyone()) {
     const r = calculate(s), ideas = adviceFor(s, r);
     assert.ok(Math.abs(r.lines.reduce((a, l) => a + l.kg, 0) - r.kg) < 1);
+    assert.equal(r.categories.reduce((a, c) => a + c.kg, 0), r.kg); assert.equal(r.categories.reduce((a, c) => a + c.share, 0), 100);
+    for (const c of r.categories) assert.equal(r.lines.filter((l) => l.category === c.category).reduce((a, l) => a + (l.shown ?? 0), 0), c.kg);
     assert.ok(ideas.length >= 8, `only ${ideas.length} ideas`);
     assert.equal(new Set(ideas.map((a) => a.id)).size, ideas.length);
     assert.ok(new Set(ideas.slice(0, 6).map((a) => a.category)).size >= 3, "first page covers fewer than 3 topics");

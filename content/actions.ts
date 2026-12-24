@@ -89,11 +89,11 @@ export const ACTIONS: Action[] = [
   { id: "standby", category: "power", when: "week", if: goodGrid, title: "Switch off at the wall",
     why: () => "You have light for much of the day, so decoders, TVs, water dispensers and chargers sit there drawing power even when nobody uses them.",
     first: "Put the TV and decoder on one extension and switch it off at bedtime.", cut: () => ({ grid: 0.94 }) },
-  { id: "solar-pump", category: "power", when: "bigger", if: (f) => !!f.power.hasBorehole && !rents(f), title: "Let the sun pump your water",
-    why: () => "Your borehole needs the generator now. A small solar pump fills the tank in the daytime, when you don’t need the light.",
+  { id: "solar-pump", category: "power", when: "bigger", if: (f) => gen(f) && f.home === "duplex", title: "Let the sun pump your water",
+    why: () => "If your generator also runs a borehole, a small solar pump can fill the tank in the daytime instead.",
     first: "Fit a float switch first so the pump never runs on a full tank.", cut: () => ({ gen: 0.9 }) },
-  { id: "pump-timing", category: "power", when: "week", if: (f) => !!f.power.hasBorehole, title: "Pump once, not every evening",
-    why: () => "Starting the generator only for water wastes most of the fuel it burns.",
+  { id: "pump-timing", category: "power", when: "week", if: (f) => gen(f) && !rents(f), title: "Pump once, not every evening",
+    why: () => "If the generator pumps your water, starting it for that alone wastes most of the fuel it burns.",
     first: "Fill the tank fully when there’s light, and fix any tap that drips.", cut: () => ({ gen: 0.95 }) },
 
   /* ── Getting around ── */

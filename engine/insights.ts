@@ -3,7 +3,7 @@ import type { GreenPrintState, Line, Result } from "@/store/state";
 import { FUEL_LABELS } from "./calculate";
 
 type Input = Pick<GreenPrintState, "profile" | "answers">;
-const kgText = (kg: number) => (kg >= 1000 ? `${(kg / 1000).toFixed(1)} tonnes` : `${Math.round(kg)} kg`);
+const kgText = (kg: number) => `${Math.round(kg).toLocaleString("en-NG")} kg`;
 const biggest = (r: Result): Line | undefined => [...r.lines].sort((a, b) => b.kg - a.kg)[0];
 const low = (s: string) => s[0].toLowerCase() + s.slice(1);
 
@@ -88,5 +88,15 @@ export function explain(line: Line, { profile, answers: a }: Input): string {
 export function picture(kg: number): string {
   const trips = kg / (1500 * 0.09 * FACTORS.emission.petrolPerLitre);
   return trips < 1.5 ? "about one drive from Lagos to Abuja and back" : `driving from Lagos to Abuja and back ${Math.round(trips)} times`;
+}
+/** How many grown trees take in this much in a year. About 22 kg each, the European Commission's average. */
+export const trees = (kg: number) => Math.max(1, Math.round(kg / FACTORS.compare.treeKgPerYear));
+
+/** Against the share each of us can have by 2030. */
+export function fairShare(r: Result): string {
+  const x = r.kg / 1000 / FACTORS.benchmarks.target2030;
+  if (x < 0.95) return `${Math.max(1, Math.round(x * 100))}% of the share each of us can have by 2030`;
+  if (x < 1.05) return "just about the share each of us can have by 2030";
+  return `${x.toFixed(1)} times the share each of us can have by 2030`;
 }
 export { kgText };

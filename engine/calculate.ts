@@ -66,10 +66,20 @@ export function footprintLines({ profile, answers }: Inputs): Line[] {
   return out;
 }
 
-export function summarise(lines: Line[]): Result {
-  const kg = lines.reduce((s, l) => s + l.kg, 0), by = new Map<CategoryId, number>();
-  for (const l of lines) by.set(l.category, (by.get(l.category) ?? 0) + l.kg);
-  const categories: CategoryResult[] = [...by].map(([category, v]) => ({ category, label: CATEGORY_LABELS[category], kg: Math.round(v), share: kg ? Math.round((v / kg) * 100) : 0 })).sort((a, b) => b.kg - a.kg);
+/** Whole numbers that add up exactly to `total`: round everything down, then hand what is left to the largest remainders. */
+export function tally(values: number[], total: number): number[] {
+  const out = values.map(Math.floor), order = values.map((v, i) => [v - Math.floor(v), i]).sort((a, b) => b[0] - a[0]);
+  for (let left = total - out.reduce((a, b) => a + b, 0), i = 0; left > 0 && order.length; left--, i++) out[order[i % order.length][1]]++;
+  return out;
+}
+
+export function summarise(exact: Line[]): Result {
+  const kg = exact.reduce((s, l) => s + l.kg, 0), by = new Map<CategoryId, number>();
+  // What people see is whole kilograms, and every part adds up to the total they are shown.
+  const whole = tally(exact.map((l) => l.kg), Math.round(kg)), lines = exact.map((l, i) => ({ ...l, shown: whole[i] }));
+  for (const l of lines) by.set(l.category, (by.get(l.category) ?? 0) + l.shown);
+  const groups = [...by], shares = tally(groups.map(([, v]) => (v / (Math.round(kg) || 1)) * 100), Math.round(kg) ? 100 : 0);
+  const categories: CategoryResult[] = groups.map(([category, v], i) => ({ category, label: CATEGORY_LABELS[category], kg: v, share: shares[i] })).sort((a, b) => b.kg - a.kg);
   const spread = Math.sqrt(lines.reduce((s, l) => s + (l.kg * (FACTORS.uncertainty[l.id] ?? FACTORS.uncertainty.other)) ** 2, 0));
   const t = (x: number) => Math.round(x / 100) / 10;
   return { kg: Math.round(kg), tonnes: t(kg), low: t(kg - spread), high: t(kg + spread), categories, lines };

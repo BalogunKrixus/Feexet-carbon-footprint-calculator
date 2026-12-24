@@ -109,6 +109,12 @@ export const FACTORS = {
    */
   uncertainty: { grid: 0.4, gen: 0.45, car: 0.35, rides: 0.45, interstate: 0.5, flights: 0.4, "cook-main": 0.35, "red-meat": 0.45, "other-food": 0.3, clothes: 0.5, devices: 0.5, waste: 0.5, other: 0.5 } as Record<string, number>,
 
+  /** Only used to help people picture the total. */
+  compare: {
+    /** "A mature tree can absorb over 22 kg of CO2 per year on average", European Commission, MapMyTree, 2021. A round guide: it varies a lot by species and age. */
+    treeKgPerYear: 22,
+  },
+
   benchmarks: {
     /** All greenhouse gases divided by population, 2024. Our World in Data. */
     nigeria: 1.7,

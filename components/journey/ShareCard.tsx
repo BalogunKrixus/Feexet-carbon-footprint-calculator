@@ -3,21 +3,23 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toBlob } from "html-to-image";
-import { World } from "@/components/world/World";
+import { Stage } from "@/components/guide/Stage";
+import { FACTORS } from "@/config/factors";
+import { NAME } from "@/components/guide/cast";
 import type { Advice } from "@/engine/recommend";
 import type { GreenPrintState, Result } from "@/store/state";
 
 export const SITE = "carbon-calculator.feexet.com";
 
-/** A picture of the person's own home, sized for WhatsApp. */
-export function ShareCard({ state, result, promises, after, onClose }: { state: GreenPrintState; result: Result; promises: Advice[]; after: number; onClose: () => void }) {
-  const box = useRef<HTMLDialogElement>(null), card = useRef<HTMLDivElement>(null);
+/** Him, their cloud and their number, sized for WhatsApp. */
+export function ShareCard({ state, result, promises, after: now, onClose }: { state: GreenPrintState; result: Result; promises: Advice[]; after: Result; onClose: () => void }) {
+  const after = now.tonnes, box = useRef<HTMLDialogElement>(null), card = useRef<HTMLDivElement>(null);
   const [msg, setMsg] = useState("");
   useEffect(() => { const d = box.current; d?.showModal(); return () => d?.close(); }, []);
 
   const text = promises.length
-    ? `My carbon footprint is ${result.tonnes.toFixed(1)} tonnes a year. I’m bringing it down to ${after.toFixed(1)} by:\n${promises.map((p) => `- ${p.title}`).join("\n")}\n\nWhat does your day leave behind? https://${SITE}`
-    : `My carbon footprint is ${result.tonnes.toFixed(1)} tonnes a year. What does your day leave behind? https://${SITE}`;
+    ? `My carbon footprint is ${result.tonnes.toFixed(1)} tonnes a year. I’m bringing it down to ${after.toFixed(1)} by:\n${promises.map((p) => `- ${p.title}`).join("\n")}\n\nWhat’s yours? https://${SITE}`
+    : `My carbon footprint is ${result.tonnes.toFixed(1)} tonnes a year. What’s yours? https://${SITE}`;
 
   const sharePicture = async () => {
     setMsg("Making your picture");
@@ -39,15 +41,15 @@ export function ShareCard({ state, result, promises, after, onClose }: { state: 
   return createPortal(
     <dialog ref={box} className="gp-share" onClose={onClose} onClick={(e) => e.target === box.current && onClose()} aria-label="Share my GreenPrint">
       <div ref={card} className="gp-card">
-        <div className="gp-card-world"><World place="result" state={state} promises={promises.map((p) => p.id)} haze={Math.min(0.6, after / 6)} compact still /></div>
+        <div className="gp-card-world"><Stage still place="result" act={{ pose: after > FACTORS.benchmarks.target2030 ? "strain" : "lift" }} cloud={Math.min(1, Math.sqrt(now.kg / 9000))} label={`${NAME} carrying a cloud of ${after.toFixed(1)} tonnes`} /></div>
         <div className="gp-card-text">
           <p>{state.profile.firstName}’s GreenPrint{state.profile.state ? `, ${state.profile.state}` : ""}</p>
           <b>{promises.length ? `${result.tonnes.toFixed(1)} to ${after.toFixed(1)}` : result.tonnes.toFixed(1)}</b>
-          <p>tonnes of CO₂ a year{promises.length ? `, with ${promises.length} ${promises.length === 1 ? "promise" : "promises"}` : ""}</p>
-          <small>What does your day leave behind?<br />{SITE}</small>
+          <p>tonnes of carbon a year{promises.length ? `, with ${promises.length} ${promises.length === 1 ? "promise" : "promises"}` : ""}</p>
+          <small>What’s yours? Find out at<br />{SITE}</small>
         </div>
       </div>
-      <button type="button" className="gp-btn gp-wide" onClick={sharePicture}>Share picture</button>
+      <button type="button" className="gp-btn" onClick={sharePicture}>Share picture</button>
       <div className="gp-foot"><button type="button" className="gp-link" onClick={copy}>Copy message</button><button type="button" className="gp-link" onClick={onClose}>Close</button></div>
       <p className="gp-small" role="status">{msg}</p>
     </dialog>, document.body);
