@@ -100,7 +100,6 @@
 .st-cast[data-at=sky] { --m: min(47cqh, 66cqw); }
 .st-cast[data-at=hands] { --m: min(37cqh, 54cqw); flex-direction: column; align-items: center; justify-content: flex-end; }
 .st[data-place=map] .st-cast { --m: min(33cqh, 42cqw); justify-content: flex-start; padding-left: 5cqw; }
-.st-cast[data-crowd=some] { --m: min(48cqh, 52cqw); } .st-cast[data-crowd=lots] { --m: min(43cqh, 46cqw); }
 .st-who { position: relative; z-index: 2; display: block; }
 .st-hero { position: relative; } .st-live { position: absolute; inset: 0; transform-origin: 50% 100%; animation: st-breathe 1.7s ease-in-out infinite alternate; } .st-hero img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .st-blink { opacity: 0; animation: st-blink 4.3s steps(1) infinite; }
@@ -124,8 +123,6 @@
 .st-smoke { position: absolute; z-index: 3; left: 46%; bottom: 82%; width: 0; height: 0; } .st-smoke i { position: absolute; width: calc(var(--m) * .17); aspect-ratio: 1; margin: calc(var(--m) * -.085); border-radius: 50%; background: #7E8C97; opacity: 0; animation: st-smoke 3.2s linear infinite; } .st-smoke[data-light] i { background: #fff; }
 .st-who > .st-smoke { left: 2%; bottom: 16%; } .st-who > .st-smoke i { animation-name: st-exhaust; animation-duration: 1.5s; } .st-cast[data-fx=smoke] .st-who > .st-smoke { left: 84%; bottom: 52%; } .st-cast[data-fx=smoke] .st-who > .st-smoke i { animation-name: st-smoke; animation-duration: 3.2s; }
 
-.st-friends { position: absolute; z-index: 1; left: 50%; bottom: 0; width: min(96cqw, calc(var(--m) * 2.9)); translate: -50% 0; height: calc(var(--m) * .8); } .st-friends span { position: absolute; bottom: 0; height: 74%; margin-left: calc(var(--m) * -.29); } .st-friends img { height: 100%; width: auto; animation: st-breathe 1.3s ease-in-out infinite alternate; transform-origin: 50% 100%; }
-.st-friends span:nth-child(1) { left: 84%; } .st-friends span:nth-child(2) { left: 15%; } .st-friends span:nth-child(3) { left: 98%; height: 60%; bottom: 7%; } .st-friends span:nth-child(4) { left: 3%; height: 60%; bottom: 7%; } .st-friends span:nth-child(5) { left: 70%; bottom: 9%; z-index: -1; height: 62%; } .st-friends span:nth-child(6) { left: 30%; bottom: 9%; z-index: -1; height: 62%; }
 .st-confetti { left: 50%; top: 58%; } .st-confetti i { position: absolute; width: 11px; height: 15px; border-radius: 3px; opacity: 0; animation: st-confetti 1.5s cubic-bezier(.15,.7,.4,1) both; }
 /* When light comes back, the night opens up in two flat rings. */
 .st[data-fx=glow]::before { content: ""; position: absolute; left: 50%; top: 52cqh; width: min(96cqw, 74cqh); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: #FFD366; box-shadow: 0 0 0 9cqmin #2D6696; animation: st-glow .5s cubic-bezier(.2,1.4,.4,1) both; }

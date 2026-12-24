@@ -214,7 +214,7 @@ export const STEPS: Step[] = [
     options: () => [
       { value: "none", label: "None", patch: { electronicsPerYear: "none" }, act: { pose: "proud", say: "If it works, it works!" } },
       { value: "one-two", label: "One or two", patch: { electronicsPerYear: "one-two" }, act: { pose: "selfie", say: "New camera. Say cheese!" } },
-      { value: "several", label: "Three or more", patch: { electronicsPerYear: "several" }, act: { pose: "shock", prop: "phone", say: "Where are we going to plug all these?" } },
+      { value: "several", label: "Three or more", patch: { electronicsPerYear: "several" }, act: { pose: "shock", say: "Where are we going to plug all these?" } },
     ], selected: (a) => a.goods?.electronicsPerYear,
   }),
   {

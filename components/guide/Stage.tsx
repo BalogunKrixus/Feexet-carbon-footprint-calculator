@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { type CSSProperties, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ART, CAST, SCALE, BLINKS, FRIENDS, type Act, type Place, type Sprite } from "./cast";
+import { ART, CAST, SCALE, BLINKS, type Act, type Place, type Sprite } from "./cast";
 
 const src = (n: string) => `${ART}${n}.webp`;
 /** Everything is drawn against his standing height, so he never grows or shrinks between poses. */
@@ -55,8 +55,6 @@ export interface StageProps {
   act: Act;
   /** Size of the cloud he carries, 0 to 1. */
   cloud?: number;
-  /** How many people stand with him, besides him. */
-  people?: number;
   confetti?: number;
   /** On the results pages the stage is a picture above the page, not the whole screen. */
   results?: boolean;
@@ -65,16 +63,15 @@ export interface StageProps {
   children?: ReactNode;
 }
 
-export function Stage({ place, act, cloud, people = 0, confetti = 0, still, results, label, children }: StageProps) {
+export function Stage({ place, act, cloud, confetti = 0, still, results, label, children }: StageProps) {
   const now = act;
   const at = now.prop ? now.at ?? "beside" : cloud !== undefined ? "hands" : "none";
   const scene = (
-    <div className="st-cast" data-at={at} data-fx={now.fx} data-crowd={people > 0 ? (people > 5 ? "lots" : "some") : undefined}>
+    <div className="st-cast" data-at={at} data-fx={now.fx}>
       {at !== "beside" && <Things act={now} />}
       {at === "hands" && cloud !== undefined && !now.prop && (
         <motion.div className="st-prop is-hands is-cloud" initial={false} animate={{ width: `calc(var(--m) * ${(0.42 + cloud * 0.92).toFixed(3)})` }} transition={{ type: "spring", stiffness: 90, damping: 12 }}><img src={src("cloud")} alt="" draggable={false} /></motion.div>
       )}
-      {people > 0 && <span className="st-friends">{Array.from({ length: Math.min(people, 6) }, (_, i) => <motion.span key={i} initial={still ? false : { scale: 0, y: 30 }} animate={{ scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 380, damping: 14 }} style={{ originY: 1 }}><img src={src(FRIENDS[i % FRIENDS.length])} alt="" draggable={false} style={{ animationDelay: `${-i * 0.37}s` }} /></motion.span>)}</span>}
       <span className="st-who">
         <Hero pose={now.pose} still={still} />
         {(now.fx === "drive" && ["car", "cartwo", "carfull", "taxi", "danfo", "keke", "okada", "bus"].includes(now.pose)) && <Smoke />}

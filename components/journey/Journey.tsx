@@ -10,7 +10,7 @@ import { strengths } from "@/engine/insights";
 import { calculate, categoryKg } from "@/engine/calculate";
 import { withPromises } from "@/engine/recommend";
 import type { GreenPrintState, HomeType } from "@/store/state";
-import { ART, FRIENDS, NAME, type Act, type Place, type Sprite } from "@/components/guide/cast";
+import { ART, NAME, type Act, type Place, type Sprite } from "@/components/guide/cast";
 import { BuiltBy, Logo } from "@/components/Logo";
 import { Img, Stage, preload } from "@/components/guide/Stage";
 import { CHAPTERS, ENDING, hello, visibleSteps, type Beat, type Option, type Question, type Step } from "./flow";
@@ -57,7 +57,7 @@ export function Journey() {
     main.current?.querySelector(".gp-scroll")?.scrollTo({ top: 0 });
     if (step.id !== "welcome") main.current?.querySelector<HTMLElement>("h1,h2")?.focus({ preventScroll: true });
     const ahead = steps.slice(at, at + 3).flatMap((x): (Sprite | undefined)[] => x.kind === "question" ? [x.act.pose, x.act.prop, ...x.options(s.answers).flatMap((o) => [o.act.pose, o.act.prop, o.art])] : []);
-    preload(["walk", ...ahead, ...(at < 3 ? (["wave", "delight", "present", "ready", ...FRIENDS] as Sprite[]) : []), ...(step.kind === "question" || step.kind === "beat" ? (["lift", "strain", "cloud"] as Sprite[]) : []), ...(step.place === "power" ? (["notes", "jump", "proud", "car", "globe", "present", "bulb", "danfo", "basket", "shopper", "binbag"] as Sprite[]) : [])]);
+    preload(["walk", ...ahead, ...(at < 3 ? (["wave", "delight", "present", "ready"] as Sprite[]) : []), ...(step.kind === "question" || step.kind === "beat" ? (["lift", "strain", "cloud"] as Sprite[]) : []), ...(step.place === "power" ? (["notes", "jump", "proud", "car", "globe", "present", "bulb", "danfo", "basket", "shopper", "binbag"] as Sprite[]) : [])]);
     return () => clearTimeout(timer.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step.id]);
@@ -81,7 +81,6 @@ export function Journey() {
   const promises = s.plan.addedActions, after = s.result ? withPromises(s, s.result, promises) : undefined;
   const scene = sceneFor(step, s, act, after?.tonnes);
   const results = step.kind === "actions" || step.kind === "checkin";
-  const people = step.kind === "home" ? s.profile.householdSize - 1 : 0;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -95,7 +94,7 @@ export function Journey() {
         </header>}
 
         <div className="gp-scroll">
-          <Stage place={step.place} act={scene.act} results={results} cloud={scene.cloud} people={people} confetti={party} label={`${NAME}, your guide`}>
+          <Stage place={step.place} act={scene.act} results={results} cloud={scene.cloud} confetti={party} label={`${NAME}, your guide`}>
             {results && <span className="st-logo"><Logo /></span>}
             {step.kind === "map" && <MapPick value={s.profile.state} onPick={(name) => { s.setLocation(name, ""); react({ pose: "delight", say: hello(name) }); }} />}
           </Stage>
