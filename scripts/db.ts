@@ -28,7 +28,7 @@ async function demo(db: Db) {
         power: { gridHoursPerDay: village ? pick(["almost-none", "a-few"]) : pick(["a-few", "half-day", "most-day"]), hasGenerator: gen, generatorType: gen ? pick(["small-petrol", "mid-petrol"]) : "none", generatorFuelPerWeek: gen ? pick(["little", "a-few", "jerry-can"]) : undefined, hasSolarOrInverter: cover > 0, solarCoveragePercent: cover, cooling: pick(["fans", "fans", "one-ac"]) },
         waste: { disposalMethod: village ? pick(["burned", "dumped"]) : pick(["collected", "collected", "dumped", "burned", "sorted"]) },
       },
-      promises: ACTIONS.filter(() => Math.random() < 0.06).map((a) => a.id), checkIn: Math.random() < 0.3 ? Object.fromEntries(ACTIONS.map((a) => [a.id, pick(["yes", "partly", "no"])])) : undefined,
+      contact: Math.random() < 0.3 ? `made-up-${i}@example.com` : undefined, promises: ACTIONS.filter(() => Math.random() < 0.06).map((a) => a.id), checkIn: Math.random() < 0.3 ? Object.fromEntries(ACTIONS.map((a) => [a.id, pick(["yes", "partly", "no"])])) : undefined,
     }));
   }
   // Spread them over six months, with more lately, so the period filter and the charts have something to show.

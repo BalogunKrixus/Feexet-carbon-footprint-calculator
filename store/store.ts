@@ -24,6 +24,7 @@ interface StoreActions {
   checkIn: (answers: Record<string, Kept>) => void;
   setConsent: (consent: "yes" | "no") => void;
   setAbout: (about: About) => void;
+  setContact: (contact: string) => void;
   /** After everything shared from this device has been deleted. */
   clearShared: () => void;
   reset: () => void;
@@ -83,6 +84,8 @@ export const useStore = create<Store>()(
       setConsent: (consent) => set((s) => ({ share: { ...s.share, consent, version: consent === "yes" ? CONSENT_VERSION : undefined, key: consent === "yes" ? s.share.key ?? newKey() : undefined } })),
 
       setAbout: (about) => set((s) => ({ share: { ...s.share, about: { ...s.share.about, ...about } } })),
+
+      setContact: (contact) => set((s) => ({ share: { ...s.share, contact: contact || undefined } })),
 
       clearShared: () => set({ share: { consent: "no", past: [], about: {} } }),
 

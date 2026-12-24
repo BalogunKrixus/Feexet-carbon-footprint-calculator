@@ -16,7 +16,7 @@ export async function saveResponse(db: Db, d: z.output<typeof Share>): Promise<v
   const drives = t.mainMode === "own-car", rides = !drives && t.mainMode !== "walk", stocked = c.mainFuel !== "electric";
   const row: Record<string, unknown> = {
     key_hash: sha256(d.key), consent_version: d.consent, factors_version: FACTORS.version, source: d.source ?? null,
-    first_name: d.profile.firstName ?? null, state: d.profile.state, area: d.about.area ?? null, age_range: d.about.age ?? null, gender: d.about.gender ?? null, household_size: d.profile.householdSize, home_type: d.profile.homeType,
+    first_name: d.profile.firstName ?? null, contact: d.contact ?? null, state: d.profile.state, area: d.about.area ?? null, age_range: d.about.age ?? null, gender: d.about.gender ?? null, household_size: d.profile.householdSize, home_type: d.profile.homeType,
     cook_main: c.mainFuel, cook_side: JSON.stringify([...new Set(c.secondaryFuels)]), cook_refill: stocked ? c.refillFrequency : null, cook_size: stocked ? c.refillSize : null,
     // Answers left over from a path the person went back and changed are dropped.
     travel_mode: t.mainMode, car_fuel: drives ? t.carFuelPerWeek ?? null : null, car_share: drives ? t.carShare ?? null : null, daily_distance: rides ? t.dailyDistance ?? null : null,

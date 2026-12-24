@@ -1,6 +1,7 @@
 /** What the app may send, and nothing else. The browser builds it and the server checks it. */
 import { z } from "zod";
 import { NIGERIAN_STATES } from "@/config/questions";
+import { tidyContact } from "@/lib/contact";
 import { AGES, AREAS, CONSENT_VERSION, GENDERS, MILESTONES } from "@/config/sharing";
 
 const fuel = z.enum(["gas-lpg", "kerosene", "charcoal", "firewood", "electric"]);
@@ -11,6 +12,7 @@ const key = z.string().min(32).max(64).regex(/^[\w-]+$/);
 
 export const Share = z.object({
   key, consent: z.literal(CONSENT_VERSION), source,
+  contact: z.string().max(200).transform(tidyContact).nullish(),
   about: z.object({ area: z.enum(AREAS).optional(), age: z.enum(AGES).optional(), gender: z.enum(GENDERS).optional() }),
   profile: z.object({ firstName, state: z.enum(NIGERIAN_STATES as [string, ...string[]]), householdSize: z.int().min(1).max(12), homeType: z.enum(["room", "flat", "bungalow", "duplex"]) }),
   answers: z.object({

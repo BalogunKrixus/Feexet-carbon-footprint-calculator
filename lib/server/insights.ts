@@ -114,7 +114,7 @@ export const cleansweep = (db: Db) => db.query<CleanSweepRow>("select state, sum
 export const hasDemo = async (db: Db) => (await db.query("select 1 from responses where source = 'demo' limit 1")).length > 0;
 
 /** Text that a spreadsheet would run as a formula gets a quote in front, so it is only ever read as text. */
-const cell = (v: unknown) => { const s = v == null ? "" : v instanceof Date ? v.toISOString() : typeof v === "object" ? JSON.stringify(v) : typeof v === "string" ? v.replace(/^[=+\-@\t\r]/, "'$&") : String(v); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+const cell = (v: unknown) => { const s = v == null ? "" : v instanceof Date ? v.toISOString() : typeof v === "object" ? JSON.stringify(v) : typeof v === "string" ? (/^\+\d[\d ]*$/.test(v) ? v : v.replace(/^[=+\-@\t\r]/, "'$&")) : String(v); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 export const csv = (head: string[], rows: unknown[][]) => "\uFEFF" + [head, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
 export async function statesCsv(db: Db, f: Filter, all: boolean): Promise<string> {
   const total = await overall(db, f, all), rows = await byState(db, f, all), pct = (v: number | null) => (v == null ? "" : (v * 100).toFixed(1)), kg = (v: number | null) => (v == null ? "" : Math.round(v));
@@ -122,8 +122,8 @@ export async function statesCsv(db: Db, f: Filter, all: boolean): Promise<string
   return csv(["State", "People", "Average kg CO2e a year", "Median kg", "Power kg", "Transport kg", "Cooking kg", "Food kg", "Shopping kg", "Waste kg", "People per home", "Generator litres per home a year", ...INDICATORS.map((i) => `% ${i.label}`)], [line("All", total), ...rows.map((r) => line(r.state, r))]);
 }
 /** Who took part. Never with their answers, so the list can be shown without exposing how anyone lives. Admins only. */
-export interface Person { ref: string; name: string | null; state: string; shared: string }
-const PERSON = "upper(left(r.id::text, 8)) as ref, r.first_name as name, r.state, to_char(r.created_at at time zone 'Africa/Lagos', 'YYYY-MM-DD') as shared";
+export interface Person { ref: string; name: string | null; state: string; shared: string; contactable: boolean }
+const PERSON = "upper(left(r.id::text, 8)) as ref, r.first_name as name, r.state, to_char(r.created_at at time zone 'Africa/Lagos', 'YYYY-MM-DD') as shared, r.contact is not null as contactable";
 export const PAGE = 50;
 export async function people(db: Db, f: Filter, find: string, page: number): Promise<{ rows: Person[]; total: number }> {
   const w = where(f), n = w.params.length, like = `%${find.replace(/[\\%_]/g, "\\$&")}%`, sql = `${w.sql ? `${w.sql} and` : "where"} ($${n + 1}::text = '%%' or r.first_name ilike $${n + 1}::text)`;
@@ -132,7 +132,12 @@ export async function people(db: Db, f: Filter, find: string, page: number): Pro
 }
 export async function peopleCsv(db: Db, f: Filter): Promise<string> {
   const w = where(f), rows = await db.query<Person>(`select ${PERSON} from responses r ${w.sql} order by r.created_at, r.id`, w.params);
-  return csv(["Reference", "First name", "State", "Date shared"], rows.map((r) => [r.ref, r.name ?? "", r.state, r.shared]));
+  return csv(["Reference", "First name", "State", "Date shared", "Can be contacted"], rows.map((r) => [r.ref, r.name ?? "", r.state, r.shared, r.contactable ? "Yes" : "No"]));
+}
+/** Only people who left a phone number or email so they could be asked whether they took part. Admins only. */
+export async function contactsCsv(db: Db, f: Filter): Promise<string> {
+  const w = where(f), rows = await db.query<Person & { contact: string }>(`select ${PERSON}, r.contact from responses r ${w.sql ? `${w.sql} and` : "where"} r.contact is not null order by r.created_at, r.id`, w.params);
+  return csv(["Reference", "First name", "State", "Phone or email"], rows.map((r) => [r.ref, r.name ?? "", r.state, r.contact]));
 }
 export async function promisesCsv(db: Db, f: Filter, all: boolean, title: (id: string) => string): Promise<string> {
   return csv(["Promise", "People", "Kg CO2e a year if all kept", "Answered check-in", "Kept, fully or partly"], (await promises(db, f, all)).map((r) => [title(r.action_id), r.n ?? "hidden", r.kg, r.answered, r.kept]));

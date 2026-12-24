@@ -104,6 +104,8 @@ export interface GreenPrintState {
     /** Keys from earlier runs, so those can still be deleted. */
     past: string[];
     about: About;
+    /** As typed. Only sent once it reads as a phone number or email. */
+    contact?: string;
   };
 }
 

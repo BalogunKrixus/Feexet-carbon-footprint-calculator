@@ -11,6 +11,8 @@
     "db": "esbuild scripts/db.ts --bundle --platform=node --format=esm --outfile=.test/db.mjs --alias:@=. --log-level=error --external:postgres --external:@electric-sql/pglite --conditions=react-server && node .test/db.mjs"
   },
   "dependencies": {
+    "@neon/config": "^1.19.0",
+    "@neon/env": "^2.1.32",
     "@svg-maps/nigeria": "^2.0.0",
     "framer-motion": "^12.40.0",
     "html-to-image": "^1.11.13",

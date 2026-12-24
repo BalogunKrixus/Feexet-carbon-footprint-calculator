@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AGES, AREAS, CONSENT_VERSION, GENDERS, type About } from "@/config/sharing";
+import { tidyContact } from "@/lib/contact";
 import { useStore } from "@/store/store";
 import { Talk } from "./Journey";
 import { forgetShared } from "./sync";
@@ -20,6 +21,8 @@ function Pick<K extends keyof About>({ k, label, options }: { k: K; label: strin
 /** Asked once, plainly, before the result. The result is the same whichever they choose. */
 export function Consent({ onNext }: { onNext: () => void }) {
   const consent = useStore((s) => s.share.consent), current = useStore((s) => s.share.version === CONSENT_VERSION), choose = useStore((s) => s.setConsent), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
+  const contact = useStore((s) => s.share.contact) ?? "", setContact = useStore((s) => s.setContact), [odd, setOdd] = useState(false);
+  const done = () => { if (contact.trim() && !tidyContact(contact)) setOdd(true); else onNext(); };
   const no = async () => {
     // Changing a yes to a no also removes what was sent.
     setBusy(true); setFailed(false);
@@ -35,8 +38,10 @@ export function Consent({ onNext }: { onNext: () => void }) {
           <Pick k="area" label="I live in" options={AREAS.map((x) => [x, AREA[x]])} />
           <Pick k="age" label="My age" options={AGES.map((x) => [x, x])} />
           <Pick k="gender" label="I am" options={GENDERS.map((x) => [x, GENDER[x]])} />
+          <input className="gp-input" aria-label="Phone number or email, optional" aria-describedby="contact-why" aria-invalid={odd} autoComplete="off" inputMode="email" autoCapitalize="none" spellCheck={false} maxLength={120} placeholder="Phone or email (optional)" value={contact} onChange={(e) => { setContact(e.target.value); setOdd(false); }} onKeyDown={(e) => { if (e.key === "Enter") done(); }} />
         </div>
-        <button type="button" className="gp-btn" onClick={onNext}>Add everything up</button>
+        <p id="contact-why" className="gp-small" role={odd ? "alert" : undefined}>{odd ? "That doesn’t look like a phone number or email. Correct it, or leave it empty." : "Leave one only if Feexet, or a partner checking our numbers, may contact you to confirm you took part."}</p>
+        <button type="button" className="gp-btn" onClick={done}>Add everything up</button>
         <button type="button" className="gp-link gp-undo" disabled={busy} onClick={no}>I’ve changed my mind, don’t share</button>
         {failed && <p className="gp-small" role="alert">I couldn’t remove what you shared earlier. Check your network and try again.</p>}
       </div>

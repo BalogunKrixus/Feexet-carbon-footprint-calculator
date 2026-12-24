@@ -40,6 +40,8 @@ The database is on [Neon](https://neon.com).
 3. In Vercel, set `DATABASE_URL` to Neon's **pooled** connection string and `CRON_SECRET` to a long random text, for Production only.
 4. Deploy, then turn on Neon's backups and history to suit your plan.
 
+`neon.ts` and `.neon` come from Neon's own tool. `neon env pull` writes the **live** address to `.env.local`, so also keep a `.env.development.local` holding just `DATABASE_URL=`. That keeps `npm run dev` on the practice data. `npm start` does use the live database.
+
 Without `DATABASE_URL` the calculator still works, and sharing stays off.
 
 Run `migrate` again after adding a file to `db/migrations/`. Never edit a file there that has already run.
@@ -53,7 +55,7 @@ Run `migrate` again after adding a file to `db/migrations/`. Never edit a file t
 
 When hiding one small group would let someone work it out from the total, the next smallest is hidden too.
 
-The people list holds a reference, first name, state and date. The answers file has no names or references, so the two are never side by side. Share the people list only with someone checking the numbers, because that is what people agree to. If the wording in `components/journey/Consent.tsx` changes, change `CONSENT_VERSION` too, and people are asked again.
+The people list holds a reference, first name, state, date and whether the person can be contacted. Phone numbers and emails are in their own contacts file, only for asking a few people whether they took part. The answers file has no names or references, so the two are never side by side. Share the people list only with someone checking the numbers, because that is what people agree to. If the wording in `components/journey/Consent.tsx` changes, change `CONSENT_VERSION` too, and people are asked again.
 
 Sign-ins, looks at the people list and downloads are recorded in `audit_log`.
 

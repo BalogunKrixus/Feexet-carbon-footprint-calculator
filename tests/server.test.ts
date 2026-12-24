@@ -3,11 +3,12 @@ import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { CONSENT_VERSION } from "@/config/sharing";
 import { calculate } from "@/engine/calculate";
+import { tidyContact } from "@/lib/contact";
 import { Share } from "@/lib/share";
 import { checkPassword, hashPassword } from "@/lib/server/crypto";
 import { saveCleanSweep } from "@/lib/server/cleansweep";
 import { embeddedDb, migrate, postgresDb } from "@/lib/server/db";
-import { byState, cleansweep, csv, daily, funnel, margin, overall, people, peopleCsv, promises, promisesCsv, readFilter, responsesCsv, split, statesCsv } from "@/lib/server/insights";
+import { byState, cleansweep, contactsCsv, csv, daily, funnel, margin, overall, people, peopleCsv, promises, promisesCsv, readFilter, responsesCsv, split, statesCsv } from "@/lib/server/insights";
 import { allow } from "@/lib/server/limit";
 import { forgetResponses, saveResponse } from "@/lib/server/responses";
 
@@ -60,10 +61,19 @@ test("groups under 10 are hidden from everyone but admins, in pages and download
 test("the people list never carries answers, and the answers never carry names", async () => {
   await save(body(1, "Lagos", { profile: { ...body(1).profile, firstName: "Ada" } })); await save(body(10, "Kano", { profile: { ...body(10, "Kano").profile, firstName: "!!!" } }));
   const list = await people(db, everyone, "", 0), ada = await people(db, everyone, "aD", 0); assert.equal(list.total, 26); assert.equal(list.rows.length, 26);
-  assert.equal(ada.total, 1); assert.deepEqual(Object.keys(ada.rows[0]).sort(), ["name", "ref", "shared", "state"]); assert.equal((await people(db, everyone, "%", 0)).total, 0);
+  assert.equal(ada.total, 1); assert.deepEqual(Object.keys(ada.rows[0]).sort(), ["contactable", "name", "ref", "shared", "state"]); assert.equal((await people(db, everyone, "%", 0)).total, 0);
   assert.equal((await people(db, { state: "Kano" }, "", 0)).total, 11); assert.equal((await people(db, everyone, "", 1)).rows.length, 0);
   const names = await peopleCsv(db, everyone), answers = await responsesCsv(db, everyone); assert.match(names, /,Ada,Lagos,/); assert.doesNotMatch(names, /firewood|danfo/); assert.doesNotMatch(answers, /Ada|first_name/); assert.ok(!answers.includes(ada.rows[0].ref));
   assert.match(await promisesCsv(db, everyone, false, (id) => `T-${id}`), /T-led,/); assert.match(csv(["a"], [["=1+1"], [-5]]), /'=1\+1\r\n-5/);
+});
+test("a phone or email is tidied, kept out of the other files, and removed when cleared", async () => {
+  for (const x of ["0803 123 4567", "+2348031234567", "234-803-123-4567", "002348031234567", "+234 0803 123 4567"]) assert.equal(tidyContact(x), "+234 803 123 4567");
+  assert.equal(tidyContact(" Ada@Example.COM "), "ada@example.com"); assert.equal(tidyContact("+447911123456"), "+447 911 123 456");
+  for (const x of ["", "hello", "0803", "12345678901234567890", "+2341234", "a@b", "=cmd()@x.com", "a b@c.com"]) assert.equal(tidyContact(x), null);
+  const ada = { profile: { ...body(1).profile, firstName: "Ada" } }; await save(body(1, "Lagos", { ...ada, contact: "08031234567" }));
+  assert.match(await contactsCsv(db, everyone), /,Ada,Lagos,\+234 803 123 4567$/); assert.match(await peopleCsv(db, everyone), /,Ada,Lagos,[\d-]+,Yes/);
+  for (const f of [await peopleCsv(db, everyone), await responsesCsv(db, everyone), JSON.stringify(await people(db, everyone, "", 0))]) assert.doesNotMatch(f, /803 123/);
+  await save(body(1, "Lagos", { ...ada, contact: "nonsense" })); assert.equal((await contactsCsv(db, everyone)).split("\r\n").length, 1);
 });
 test("a small group never looks certain", () => { assert.ok(margin(1, 12) > 0.1); assert.ok(Math.abs(margin(0.5, 1000) - 0.031) < 0.001); });
 test("filters only accept known values", () => {

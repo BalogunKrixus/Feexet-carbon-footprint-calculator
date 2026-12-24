@@ -14,7 +14,7 @@ const source = () => read("sessionStorage", "gp-source");
 export function payload(s: GreenPrintState): string | undefined {
   const { firstName, state, householdSize, homeType } = s.profile;
   if (s.share.consent !== "yes" || s.share.version !== CONSENT_VERSION || !s.share.key || !s.result || !homeType) return undefined;
-  return JSON.stringify({ key: s.share.key, consent: CONSENT_VERSION, source: source(), about: s.share.about, profile: { firstName, state, householdSize, homeType }, answers: s.answers, promises: s.plan.addedActions, checkIn: s.plan.checkIn });
+  return JSON.stringify({ key: s.share.key, consent: CONSENT_VERSION, source: source(), about: s.share.about, contact: s.share.contact, profile: { firstName, state, householdSize, homeType }, answers: s.answers, promises: s.plan.addedActions, checkIn: s.plan.checkIn });
 }
 
 /** Keeps the shared copy up to date. If the network drops, it tries again the next time anything changes or the app is opened. */
