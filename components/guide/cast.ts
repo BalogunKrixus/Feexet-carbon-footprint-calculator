@@ -1,5 +1,5 @@
-/** Puff-Puff, his friends, and everything he picks up. Pictures live in public/art. */
-export const NAME = "Puff-Puff";
+/** Patsy, his friends, and everything he picks up. Pictures live in public/art. */
+export const NAME = "Patsy";
 export const ART = "/art/";
 
 export type Place = "hello" | "map" | "home" | "kitchen" | "road" | "market" | "power" | "result";

@@ -29,7 +29,8 @@ export function reportHtml(state: GreenPrintState, result: Result, ideas: Advice
   const max = Math.max(result.tonnes, b.world) * 1.08, good = strengths(state);
   const scale: [string, number, string][] = [["You", result.tonnes, "#F2A93B"], ["Average Nigerian", b.nigeria, "#05A7B4"], ["2030 goal", b.target2030, "#2F8F55"], ["World average", b.world, "#8CA0AC"]];
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(profile.firstName)}'s GreenPrint Report</title><style>
-*{box-sizing:border-box;margin:0;padding:0}body{font:15px/1.55 "Space Grotesk","Segoe UI",system-ui,sans-serif;color:#093350;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@font-face{font-family:"Geist";src:url("/fonts/geist-latin.woff2") format("woff2");font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}body{font:15px/1.55 "Geist","Segoe UI",system-ui,sans-serif;color:#093350;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 main{max-width:780px;margin:0 auto;padding:44px 32px}header{display:flex;justify-content:space-between;gap:20px;font-size:14px;color:#4B6677}header b{font-size:20px;color:#05808B}
 h1{font-size:34px;line-height:1.15;margin:34px 0 10px;max-width:17em}h2{font-size:21px;margin:38px 0 12px}.big{display:flex;align-items:center;gap:18px;padding:20px 24px;margin:18px 0;background:#093350;color:#fff;border-radius:18px}.big b{font-size:62px;line-height:1}
 .row{display:grid;grid-template-columns:150px 1fr 60px;gap:12px;align-items:center;margin:8px 0}.row i{display:block;height:14px;border-radius:7px}.row span:last-child{text-align:right;font-weight:700}

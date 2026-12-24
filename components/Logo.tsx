@@ -1,4 +1,4 @@
-/** The GreenPrint logo: Puff-Puff's face and the name. The name takes the colour of the page it sits on. */
+/** The GreenPrint logo: Patsy's face and the name. The name takes the colour of the page it sits on. */
 export function Logo() {
   return (
     <span className="gp-logo">

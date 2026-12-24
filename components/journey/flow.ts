@@ -1,5 +1,5 @@
 /**
- * The script. Puff-Puff asks one thing at a time, and every answer gives him something to do and say.
+ * The script. Patsy asks one thing at a time, and every answer gives him something to do and say.
  * Everything that changes a number lives in `patch`; everything he acts out lives in `act`.
  */
 import type { GreenPrintState } from "@/store/state";

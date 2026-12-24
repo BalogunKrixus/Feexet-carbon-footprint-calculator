@@ -1,14 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource/space-grotesk/latin-400.css";
-import "@fontsource/space-grotesk/latin-ext-400.css";
-import "@fontsource/space-grotesk/latin-500.css";
-import "@fontsource/space-grotesk/latin-700.css";
-import "@fontsource/space-grotesk/latin-ext-700.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "GreenPrint: Know your carbon footprint",
-  description: "Meet Puff-Puff. Answer his questions about an ordinary Nigerian day and he’ll work out your carbon footprint with you. By Feexet.",
+  description: "Meet Patsy. Answer a few questions about an ordinary Nigerian day and work out your carbon footprint together. By Feexet.",
   keywords: ["carbon footprint", "Nigeria", "climate", "sustainability", "Feexet"],
 };
 
@@ -24,7 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: TIDY }} />
         <link
           rel="preload"
-          href="/fonts/CalSans-SemiBold.woff2"
+          href="/fonts/geist-latin.woff2"
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"

@@ -1,6 +1,6 @@
 # GreenPrint
 
-A carbon footprint calculator for Nigeria, by Feexet. Puff-Puff, a small round guide, asks about an ordinary day and works out the footprint with you.
+A carbon footprint calculator for Nigeria, by Feexet. Patsy, a small round guide, asks about an ordinary day and works out the footprint with you.
 
 - `components/journey/flow.ts` is the script: every question, answer, reaction and line he says.
 - `components/guide/` draws him. `cast.ts` lists his poses and the things he picks up; the pictures are in `public/art`.
