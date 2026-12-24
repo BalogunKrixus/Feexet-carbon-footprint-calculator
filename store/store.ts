@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import {
   GreenPrintState, defaultState,
-  HomeType, Result,
+  HomeType, Kept, Result,
 } from "./state";
 
 type Answers = GreenPrintState["answers"];
@@ -19,6 +19,8 @@ interface StoreActions {
   setResult: (result: Result) => void;
   setCurrentStep: (step: string) => void;
   toggleAction: (actionId: string) => void;
+  /** Record how each promise went, and start the next 30 days. */
+  checkIn: (answers: Record<string, Kept>) => void;
   reset: () => void;
 }
 
@@ -66,8 +68,10 @@ export const useStore = create<Store>()(
           const updated = existing.includes(actionId)
             ? existing.filter((id) => id !== actionId)
             : [...existing, actionId];
-          return { plan: { ...s.plan, addedActions: updated } };
+          return { plan: { ...s.plan, addedActions: updated, since: updated.length ? s.plan.since ?? Date.now() : undefined } };
         }),
+
+      checkIn: (checkIn) => set((s) => ({ plan: { ...s.plan, checkIn, since: Date.now() } })),
 
       reset: () =>
         set({ ...defaultState, rotationSeed: Math.floor(Math.random() * 10000) }),

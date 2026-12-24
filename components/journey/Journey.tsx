@@ -10,6 +10,7 @@ import type { GreenPrintState, HomeType } from "@/store/state";
 import { withPromises } from "@/engine/recommend";
 import { CHAPTERS, visibleSteps, type Beat, type Question } from "./flow";
 import { Tile } from "./Tile";
+import { CheckInPanel, isDue } from "./CheckIn";
 import { ActionsPanel, BreakdownPanel, RevealPanel } from "./Results";
 
 /** Long enough to see the scene answer you before the next question arrives. */
@@ -25,7 +26,7 @@ export function Journey() {
   const panel = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  useEffect(() => { Promise.resolve(useStore.persist?.rehydrate()).then(() => setReady(true)); }, []);
+  useEffect(() => { Promise.resolve(useStore.persist?.rehydrate()).then(() => { const st = useStore.getState(); if (st.result && isDue(st)) st.setCurrentStep("checkin"); setReady(true); }); }, []);
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 899px)");
     const on = () => setCompact(mq.matches);
@@ -106,6 +107,7 @@ export function Journey() {
               {step.kind === "reveal" && s.result && <RevealPanel state={s} result={s.result} onNext={() => go(1)} />}
               {step.kind === "breakdown" && s.result && <BreakdownPanel state={s} result={s.result} onNext={() => go(1)} onBack={() => go(-1)} />}
               {step.kind === "actions" && s.result && <ActionsPanel state={s} result={s.result} onToggle={s.toggleAction} onBack={() => go(-1)} onReset={reset} />}
+              {step.kind === "checkin" && s.result && <CheckInPanel state={s} result={s.result} onDone={(a) => { s.checkIn(a); setDir(1); s.setCurrentStep("actions"); }} />}
             </motion.div>
           </AnimatePresence>
         </section>

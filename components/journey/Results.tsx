@@ -12,6 +12,7 @@ import { ART as SRC } from "@/components/world/pieces";
 import { Pic } from "./Pic";
 import { formatKg } from "./format";
 import { ShareCard } from "./ShareCard";
+import { saveReminder } from "./CheckIn";
 
 const FILL: Record<CategoryId, string> = { power: "#05A7B4", transport: "#F2A93B", cooking: "#D9532F", food: "#2F8F55", goods: "#7A4B9C", waste: "#6C818C" };
 const PIC: Record<CategoryId, Cutout> = { power: "bulb", transport: "i-danfo", cooking: "pot", food: "basket", goods: "clothes", waste: "wastebag" };
@@ -26,7 +27,7 @@ export function RevealPanel({ state, result, onNext }: { state: GreenPrintState;
   return (
     <div>
       <h2 tabIndex={-1}>{headline(state, result)}</h2>
-      <p className="gp-print"><b aria-label={`${t.toFixed(1)}`}>{n.toFixed(1)}</b><span>tonnes of CO₂ in a year. Picture {picture(result.kg)}.</span></p>
+      <p className="gp-print"><b aria-label={`${t.toFixed(1)}`}>{n.toFixed(1)}</b><span>tonnes of CO₂ in a year, most likely between {result.low.toFixed(1)} and {result.high.toFixed(1)}. Picture {picture(result.kg)}.</span></p>
       <Road you={t} marks={[["Average Nigerian", b.nigeria, "#05A7B4"], ["2030 goal for everyone", b.target2030, "#2F8F55"], ["World average", b.world, "#D9532F"]]} />
       <p className="gp-lead">{meaning(result)}</p>
       {good.length > 0 && <div className="gp-good"><h3>You’re already doing this well</h3><ul>{good.map((g) => <li key={g}><Tick />{g}</li>)}</ul></div>}
@@ -118,6 +119,7 @@ export function ActionsPanel({ state, result, onToggle, onBack, onReset }: { sta
         {list.slice(0, shown).map((a) => <Idea key={a.id} a={a} on={chosen.includes(a.id)} pic={ACT[a.id] ?? PIC[a.category]} onClick={() => onToggle(a.id)} />)}
       </ul>
       {left > 0 && <button type="button" className="gp-more" onClick={() => setShown(shown + PAGE)}>Show {Math.min(left, PAGE)} more {left === 1 ? "idea" : "ideas"}</button>}
+      {mine.length > 0 && <button type="button" className="gp-more" onClick={() => saveReminder(state.profile.firstName, mine.map((a) => a.title))}>Remind me in 30 days</button>}
       <button ref={shareBtn} type="button" className="gp-btn gp-wide" onClick={() => setShare(true)}>Share my GreenPrint</button>
       <div className="gp-foot">
         <button type="button" className="gp-link" onClick={() => openReport(state, result, mine.length ? mine : all.slice(0, PAGE), mine.length > 0)}>Download report</button>

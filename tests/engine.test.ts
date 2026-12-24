@@ -8,6 +8,7 @@ import { adviceFor, withPromises } from "@/engine/recommend";
 import { explain, headline, meaning, strengths } from "@/engine/insights";
 import { reportHtml } from "@/engine/report";
 import { defaultState } from "@/store/state";
+import { isDue, reminderFile } from "@/components/journey/CheckIn";
 
 const person = (over: Inputs["answers"] = {}, size = 1, homeType: Inputs["profile"]["homeType"] = "flat"): Inputs => ({ profile: { firstName: "Ada", state: "Lagos", city: "Ikeja", householdSize: size, homeType }, answers: over });
 const kg = (s: Inputs, id: string) => footprintLines(s).find((l) => l.id === id)?.kg ?? 0;
@@ -65,7 +66,7 @@ test("6,000 different people: totals add up, advice fits, savings are real, no m
     if (s.answers.transport?.mainMode !== "own-car") assert.ok(!ideas.some((a) => ["tyres", "carpool", "next-car"].includes(a.id)));
     if (!s.answers.power?.hasGenerator) assert.ok(!ideas.some((a) => a.id.startsWith("gen-")));
     if (s.profile.homeType === "flat" || s.profile.homeType === "room") assert.ok(!ideas.some((a) => a.id === "roof-solar"));
-    firstPages.add(ideas.slice(0, 6).map((a) => a.id).join()); totals.push(r.tonnes); min = Math.min(min, r.tonnes); max = Math.max(max, r.tonnes);
+    firstPages.add(ideas.slice(0, 6).map((a) => a.id).join()); assert.ok(r.low < r.tonnes && r.tonnes < r.high && r.low > 0); totals.push(r.tonnes); min = Math.min(min, r.tonnes); max = Math.max(max, r.tonnes);
   }
   totals.sort((a, b) => a - b);
   const never = ACTIONS.filter((a) => !seen.has(a.id)).map((a) => a.id);
@@ -76,4 +77,11 @@ test("the report is complete and has no money in it", () => {
   const s = person({ power, transport, food, cooking: { ...cooking, secondaryFuels: [] } }, 4), r = calculate(s);
   const html = reportHtml({ ...defaultState, ...s } , r, adviceFor(s, r).slice(0, 6), false, "24 December 2026");
   assert.doesNotMatch(html, /₦|naira|undefined|NaN/i); assert.match(html, /IPCC/);
+});
+
+test("check-in is due 30 days after a promise, and the reminder is a valid calendar file", () => {
+  const now = Date.UTC(2027, 0, 30), s = (days: number) => ({ ...defaultState, plan: { addedActions: ["led"], since: now - days * 86_400_000 } });
+  assert.equal(isDue(s(29), now), false); assert.equal(isDue(s(30), now), true); assert.equal(isDue(defaultState, now), false);
+  const f = reminderFile("Ada", ["Set the AC to 25, and add a fan"], new Date(now));
+  assert.match(f, /DTSTART;VALUE=DATE:20270301/); assert.match(f, /25\\, and/); assert.ok(f.startsWith("BEGIN:VCALENDAR\r\n"));
 });

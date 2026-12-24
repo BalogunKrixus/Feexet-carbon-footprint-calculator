@@ -103,6 +103,12 @@ export const FACTORS = {
     secondShare: 0.25,
   },
 
+  /**
+   * How far each source could be from our figure, up or down: the width of the answer's range plus how sure the factor is.
+   * Our judgement, following the IPCC practice of combining independent errors as a root sum of squares.
+   */
+  uncertainty: { grid: 0.4, gen: 0.45, car: 0.35, rides: 0.45, interstate: 0.5, flights: 0.4, "cook-main": 0.35, "red-meat": 0.45, "other-food": 0.3, clothes: 0.5, devices: 0.5, waste: 0.5, other: 0.5 } as Record<string, number>,
+
   benchmarks: {
     /** All greenhouse gases divided by population, 2024. Our World in Data. */
     nigeria: 1.7,

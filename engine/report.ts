@@ -40,7 +40,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td{padding:8px 10px 8px
 </style></head><body><main>
 <header><b>GreenPrint</b><span>${esc(date)}${place ? `<br>${esc(place)}` : ""}</span></header>
 <h1>${esc(headline(state, result))}</h1><p>${esc(meaning(result))}</p>
-<div class="big"><b>${result.tonnes.toFixed(1)}</b><span>tonnes of CO₂ equivalent in a year.<br>Picture ${esc(picture(result.kg))}.</span></div>
+<div class="big"><b>${result.tonnes.toFixed(1)}</b><span>tonnes of CO₂ equivalent in a year, most likely between ${result.low.toFixed(1)} and ${result.high.toFixed(1)}.<br>Picture ${esc(picture(result.kg))}.</span></div>
 ${scale.map(([l, v, c]) => `<div class="row"><span>${l}</span><i style="width:${(v / max) * 100}%;background:${c}"></i><span>${v.toFixed(1)}</span></div>`).join("")}
 ${good.length ? `<h2>What you’re already doing well</h2><ul class="good">${good.map((g) => `<li>${esc(g)}</li>`).join("")}</ul>` : ""}
 <h2>Where it comes from</h2>

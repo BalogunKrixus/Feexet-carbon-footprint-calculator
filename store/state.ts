@@ -56,10 +56,15 @@ export interface CategoryResult { category: CategoryId; label: string; kg: numbe
 export interface Result {
   kg: number;
   tonnes: number;
+  /** The likely range, in tonnes. */
+  low: number;
+  high: number;
   /** Largest first. */
   categories: CategoryResult[];
   lines: Line[];
 }
+
+export type Kept = "yes" | "partly" | "no";
 
 export interface GreenPrintState {
   schemaVersion: number;
@@ -82,6 +87,9 @@ export interface GreenPrintState {
   result?: Result;
   plan: {
     addedActions: string[];
+    /** When the first promise was made, in ms. The 30-day check-in counts from here. */
+    since?: number;
+    checkIn?: Record<string, Kept>;
   };
   rotationSeed: number;
 }

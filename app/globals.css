@@ -118,6 +118,7 @@
 .gp-acts b, .gp-acts small, .gp-acts em { display: block; } .gp-acts b { font-size: 16px; line-height: 1.25; } .gp-acts small { margin-top: 4px; font-size: 14px; line-height: 1.4; color: var(--soft); } .gp-acts em { margin-top: 7px; font-size: 14px; font-style: normal; font-weight: 700; color: #1C6B47; } .gp-acts .gp-tick { background: #2F8F55; }
 .gp-first { overflow: hidden; color: #124B31 !important; }
 .gp-more { width: 100%; min-height: 50px; margin-top: 10px; border: 2px solid var(--line); border-radius: 16px; font-weight: 700; }
+.gp-check { display: grid; gap: 8px; margin-top: 16px; } .gp-check li { padding: 14px; background: var(--tile); border-radius: 18px; } .gp-check .gp-chips { margin-top: 10px; } .gp-check p { margin-top: 10px; font-size: 14px; line-height: 1.45; color: var(--soft); }
 .gp-dial-road { width: 100%; } .gp-dial-road svg { position: static; width: min(100%, 130px); height: auto; overflow: visible; }
 .gp-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 8px; }
 

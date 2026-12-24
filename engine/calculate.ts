@@ -70,7 +70,9 @@ export function summarise(lines: Line[]): Result {
   const kg = lines.reduce((s, l) => s + l.kg, 0), by = new Map<CategoryId, number>();
   for (const l of lines) by.set(l.category, (by.get(l.category) ?? 0) + l.kg);
   const categories: CategoryResult[] = [...by].map(([category, v]) => ({ category, label: CATEGORY_LABELS[category], kg: Math.round(v), share: kg ? Math.round((v / kg) * 100) : 0 })).sort((a, b) => b.kg - a.kg);
-  return { kg: Math.round(kg), tonnes: Math.round(kg / 100) / 10, categories, lines };
+  const spread = Math.sqrt(lines.reduce((s, l) => s + (l.kg * (FACTORS.uncertainty[l.id] ?? FACTORS.uncertainty.other)) ** 2, 0));
+  const t = (x: number) => Math.round(x / 100) / 10;
+  return { kg: Math.round(kg), tonnes: t(kg), low: t(kg - spread), high: t(kg + spread), categories, lines };
 }
 
 export const calculate = (s: Inputs): Result => summarise(footprintLines(s));

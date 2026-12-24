@@ -18,7 +18,7 @@ export interface Question {
   options: (a: Answers) => Option[]; selected: (a: Answers, s: GreenPrintState) => string | string[] | undefined; multi?: boolean; when?: (a: Answers) => boolean;
 }
 export interface Beat { kind: "beat"; id: string; place: Place; next: string; big: (s: GreenPrintState) => string; unit: string; text: (s: GreenPrintState) => string; }
-export interface Special { kind: "welcome" | "map" | "home" | "reading" | "reveal" | "breakdown" | "actions"; id: string; place: Place }
+export interface Special { kind: "welcome" | "map" | "home" | "reading" | "reveal" | "breakdown" | "actions" | "checkin"; id: string; place: Place }
 export type Step = Question | Beat | Special;
 
 export const CHAPTERS: { place: Place; label: string; time: string }[] = [
@@ -283,6 +283,8 @@ export const STEPS: Step[] = [
   { kind: "reveal", id: "reveal", place: "result" },
   { kind: "breakdown", id: "breakdown", place: "result" },
   { kind: "actions", id: "actions", place: "result" },
+  /* Only reached when someone comes back 30 days after making a promise. */
+  { kind: "checkin", id: "checkin", place: "result" },
 ];
 
 export const visibleSteps = (a: Answers) => STEPS.filter((s) => s.kind !== "question" || !s.when || s.when(a));
