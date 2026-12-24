@@ -1,0 +1,6 @@
+.page { max-width: 660px; margin: 0 auto; padding: 28px 20px 64px; color: #0B2E45; font-size: 17px; line-height: 1.55; }
+.page h1 { margin: 22px 0 8px; font-size: 36px; font-weight: 700; line-height: 1.1; letter-spacing: -.035em; }
+.page h2 { margin: 28px 0 4px; font-size: 20px; font-weight: 700; }
+.page p { margin-top: 8px; color: #35536A; }
+.page a { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.page button { min-height: 50px; margin-top: 14px; padding: 0 24px; border-radius: 25px; background: #0B2E45; color: #fff; font-weight: 700; cursor: pointer; }

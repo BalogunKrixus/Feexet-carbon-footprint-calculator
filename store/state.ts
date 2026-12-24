@@ -1,3 +1,5 @@
+import type { About } from "@/config/sharing";
+
 export type NigerianState = string;
 
 export interface PowerAnswers {
@@ -6,6 +8,7 @@ export interface PowerAnswers {
   generatorType: "none" | "small-petrol" | "mid-petrol" | "large-diesel";
   generatorFuelPerWeek: "little" | "a-few" | "jerry-can" | "two-cans" | "drum";
   hasSolarOrInverter: boolean;
+  /** How much of the home the panels run. 0 with `hasSolarOrInverter` means an inverter and battery with no panels. */
   solarCoveragePercent: 0 | 25 | 50 | 75;
   /** No longer asked. Kept so older saved answers still load. */
   hasBorehole?: boolean;
@@ -92,7 +95,14 @@ export interface GreenPrintState {
     since?: number;
     checkIn?: Record<string, Kept>;
   };
-  rotationSeed: number;
+  share: {
+    consent?: "yes" | "no";
+    /** Random, made on this device. The only thing that can change or delete what was shared. */
+    key?: string;
+    /** Keys from earlier runs, so those can still be deleted. */
+    past: string[];
+    about: About;
+  };
 }
 
 export const defaultState: GreenPrintState = {
@@ -109,5 +119,5 @@ export const defaultState: GreenPrintState = {
   plan: {
     addedActions: [],
   },
-  rotationSeed: Math.floor(Math.random() * 10000),
+  share: { past: [], about: {} },
 };

@@ -11,11 +11,11 @@ type Answers = GreenPrintState["answers"];
 export type Category = "cooking" | "transport" | "food" | "power" | "goods" | "waste" | "profile";
 export interface Option { value: string; label: string; note?: string; art?: Sprite; patch: Record<string, unknown>; act: Act }
 export interface Question {
-  kind: "question"; id: string; place: Place; title: string | ((a: Answers) => string); hint?: string; category: Category; act: Act;
+  kind: "question"; id: string; place: Place; title: string | ((a: Answers) => string); hint?: string | ((a: Answers) => string | undefined); category: Category; act: Act;
   options: (a: Answers) => Option[]; selected: (a: Answers, s: GreenPrintState) => string | string[] | undefined; multi?: boolean; when?: (a: Answers) => boolean;
 }
 export interface Beat { kind: "beat"; id: string; place: Place; category: "cooking" | "transport" | "food" | "power"; next: string; big: (s: GreenPrintState) => string; unit: string; text: (s: GreenPrintState) => string }
-export interface Special { kind: "welcome" | "name" | "map" | "home" | "reading" | "reveal" | "means" | "compare" | "good" | "parts" | "ideas" | "finish" | "actions" | "checkin"; id: string; place: Place }
+export interface Special { kind: "consent" | "welcome" | "name" | "map" | "home" | "reading" | "reveal" | "means" | "compare" | "good" | "parts" | "ideas" | "finish" | "actions" | "checkin"; id: string; place: Place }
 export type Step = Question | Beat | Special;
 
 const q = (x: Omit<Question, "kind">): Question => ({ kind: "question", ...x });
@@ -139,7 +139,7 @@ export const STEPS: Step[] = [
     }, selected: (a) => a.transport?.dailyDistance,
   }),
   q({
-    id: "interstate", place: "road", category: "transport", title: "How often do you travel to another state by road?", act: { pose: "bus" },
+    id: "interstate", place: "road", category: "transport", title: "How often do you travel to another state by road?", hint: (a) => (a.transport?.mainMode === "own-car" ? "Only buses and shared cars. Your own car’s petrol is already counted." : undefined), act: { pose: "bus" },
     options: () => [
       { value: "never", label: "Rarely or never", patch: { interstateFrequency: "never" }, act: { pose: "thumbs", say: "Home sweet home." } },
       { value: "sometimes", label: "Once or twice a month", patch: { interstateFrequency: "sometimes" }, act: { pose: "bus", fx: "drive", say: "Window seat is mine!" } },
@@ -246,7 +246,7 @@ export const STEPS: Step[] = [
   q({
     id: "gen", place: "power", category: "power", title: "Ah, they’ve taken light! Which generator do you put on?", act: { pose: "shock" },
     options: () => [
-      { value: "none", label: "I don’t have one", patch: { hasGenerator: false, generatorType: "none", generatorFuelPerWeek: "little" }, act: { pose: "sleep", say: "So peaceful. Good night…" } },
+      { value: "none", label: "I don’t have one", patch: { hasGenerator: false, generatorType: "none", generatorFuelPerWeek: undefined }, act: { pose: "sleep", say: "So peaceful. Good night…" } },
       { value: "small-petrol", label: "I pass my neighbour", note: "Small petrol", patch: { hasGenerator: true, generatorType: "small-petrol" }, act: { pose: "noise", prop: "gen1", size: 0.8, fx: "smoke", say: "WHAT? I CAN’T HEAR YOU!" } },
       { value: "mid-petrol", label: "Midsize petrol", patch: { hasGenerator: true, generatorType: "mid-petrol" }, act: { pose: "noise", prop: "gen2", fx: "smoke", say: "MY WHOLE BODY IS SHAKING!" } },
       { value: "large-diesel", label: "Big diesel", patch: { hasGenerator: true, generatorType: "large-diesel" }, act: { pose: "noise", prop: "gen3", size: 1.2, fx: "smoke", say: "IS THAT A GEN OR A LORRY?" } },
@@ -263,13 +263,14 @@ export const STEPS: Step[] = [
     ], selected: (a) => a.power?.generatorFuelPerWeek,
   }),
   q({
-    id: "solar", place: "power", category: "power", title: "Do you have solar or an inverter?", act: { pose: "present", prop: "panel" },
+    id: "solar", place: "power", category: "power", title: "Do you have solar panels or an inverter?", act: { pose: "present", prop: "panel" },
     options: () => [
       { value: "0", label: "Not yet", patch: { hasSolarOrInverter: false, solarCoveragePercent: 0 }, act: { pose: "ready", say: "No problem. Let me keep that idea here." } },
-      { value: "25", label: "For fans and lights", patch: { hasSolarOrInverter: true, solarCoveragePercent: 25 }, act: { pose: "thumbs", prop: "panel", size: 0.75, say: "Small panel, big relief." } },
-      { value: "50", label: "For half the house", patch: { hasSolarOrInverter: true, solarCoveragePercent: 50 }, act: { pose: "proud", prop: "panel", say: "The sun works for you now. Good hire." } },
-      { value: "75", label: "For almost everything", patch: { hasSolarOrInverter: true, solarCoveragePercent: 75 }, act: { pose: "sunbathe", say: "Free light from the sky. I’m relaxing." } },
-    ], selected: (a) => a.power?.solarCoveragePercent?.toString(),
+      { value: "inverter", label: "Inverter only", note: "Charges from NEPA", patch: { hasSolarOrInverter: true, solarCoveragePercent: 0 }, act: { pose: "thumbs", prop: "bulb", size: 0.75, say: "Light goes, and nobody even notices." } },
+      { value: "25", label: "Solar for fans and lights", patch: { hasSolarOrInverter: true, solarCoveragePercent: 25 }, act: { pose: "thumbs", prop: "panel", size: 0.75, say: "Small panel, big relief." } },
+      { value: "50", label: "Solar for half the house", patch: { hasSolarOrInverter: true, solarCoveragePercent: 50 }, act: { pose: "proud", prop: "panel", say: "The sun works for you now. Good hire." } },
+      { value: "75", label: "Solar for almost everything", patch: { hasSolarOrInverter: true, solarCoveragePercent: 75 }, act: { pose: "sunbathe", say: "Free light from the sky. I’m relaxing." } },
+    ], selected: (a) => (a.power?.hasSolarOrInverter && !a.power.solarCoveragePercent ? "inverter" : a.power?.solarCoveragePercent?.toString()),
   }),
   q({
     id: "rubbish", place: "power", category: "waste", title: "Last one! Where does your rubbish go?", act: { pose: "binbag" },
@@ -281,16 +282,17 @@ export const STEPS: Step[] = [
     ], selected: (a) => a.waste?.disposalMethod,
   }),
   {
-    kind: "beat", id: "beat-power", place: "power", category: "power", next: "Add everything up", unit: "of carbon a year from your power",
+    kind: "beat", id: "beat-power", place: "power", category: "power", next: "One last thing", unit: "of carbon a year from your power",
     big: (s) => formatKg(categoryKg(s, "power")),
     text: (s) => {
       const p = s.answers.power, top = topSource(s, "power");
       if (p?.hasGenerator && top === "grid") return p.cooling !== "fans" ? "The AC is doing more than the generator here, so cooling is the place to start." : "You only lean on the generator a little, so most of this comes from the grid.";
-      if (p?.hasGenerator) return p.hasSolarOrInverter ? "Your solar already takes some of the load. The generator is what’s left to shrink." : "When light goes, your generator takes over. That’s the biggest part of this.";
+      if (p?.hasGenerator) return p.solarCoveragePercent ? "Your solar already takes some of the load. The generator is what’s left to shrink." : "When light goes, your generator takes over. That’s the biggest part of this.";
       return p?.cooling && p.cooling !== "fans" ? "No generator helps a lot. Cooling is what uses most of your power." : "With no generator running, your nights are quieter and cleaner than most.";
     },
   },
 
+  { kind: "consent", id: "consent", place: "power" },
   { kind: "reading", id: "reading", place: "result" },
   { kind: "reveal", id: "reveal", place: "result" },
   { kind: "means", id: "means", place: "result" },

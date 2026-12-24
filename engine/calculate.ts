@@ -30,7 +30,9 @@ export function footprintLines({ profile, answers }: Inputs): Line[] {
 
   if (p?.gridHoursPerDay) {
     const kw = B.homeLoadKw[home] + B.coolingKw[p.cooling ?? "fans"];
-    add("grid", "power", "Electricity from the grid", (kw * B.gridHours[p.gridHoursPerDay] * 365 * E.gridPerKwh) / people);
+    // Panels replace some grid power. A battery with no panels draws a little more of it.
+    const solar = !p.hasSolarOrInverter ? 1 : p.solarCoveragePercent ? 1 - B.solarGridOffset[p.solarCoveragePercent] : B.inverterGridExtra;
+    add("grid", "power", "Electricity from the grid", (kw * B.gridHours[p.gridHoursPerDay] * 365 * E.gridPerKwh * solar) / people);
   }
   // Fuel is what the person says they buy, so solar and water pumping are already inside it.
   if (p?.hasGenerator && p.generatorType && p.generatorType !== "none" && p.generatorFuelPerWeek) {

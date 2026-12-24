@@ -33,6 +33,9 @@ const gen = (f: Facts) => !!f.power.hasGenerator, bigGen = (f: Facts) => ["two-c
 const drives = (f: Facts) => f.travel.mainMode === "own-car", rents = (f: Facts) => f.home === "room" || f.home === "flat";
 const solid = (f: Facts) => f.cooking.mainFuel === "charcoal" || f.cooking.mainFuel === "firewood", smoky = (f: Facts) => solid(f) || f.cooking.mainFuel === "kerosene";
 const uses = (f: Facts, x: string) => f.cooking.mainFuel === x || !!f.cooking.secondaryFuels?.includes(x as never);
+/** Which of this person’s sources a fuel is: their main one, or one on the side. */
+const fuelLine = (f: Facts, x: string) => (f.cooking.mainFuel === x ? "cook-main" : `cook-${x}`);
+const panels = (f: Facts) => !!f.power.solarCoveragePercent;
 const goodGrid = (f: Facts) => f.power.gridHoursPerDay === "half-day" || f.power.gridHoursPerDay === "most-day";
 const lagos = (f: Facts) => f.state === "Lagos", abuja = (f: Facts) => f.state.startsWith("FCT");
 const sunny = (f: Facts) => ["Kano", "Katsina", "Jigawa", "Kaduna", "Kebbi", "Sokoto", "Zamfara", "Borno", "Yobe", "Bauchi", "Gombe", "Adamawa", "Niger", "Plateau", "Nasarawa", "FCT (Abuja)"].includes(f.state);
@@ -62,16 +65,16 @@ export const ACTIONS: Action[] = [
   { id: "battery-night", category: "power", when: "months", if: (f) => gen(f) && !f.power.hasSolarOrInverter && rents(f), title: "Let a battery carry the night",
     why: (f) => `You don’t need a roof for this. In a ${f.home === "room" ? "room" : "flat"}, a portable power station or small inverter charges when there’s light and runs fans, bulbs, TV and phones in silence.`,
     first: "Add up the watts of what you use at night, then ask an installer for a battery that covers six hours of it.", cut: () => ({ gen: 0.45, grid: 1.12 }) },
-  { id: "roof-solar", category: "power", when: "bigger", if: (f) => gen(f) && !f.power.hasSolarOrInverter && !rents(f), title: "Put your roof to work",
+  { id: "roof-solar", category: "power", when: "bigger", if: (f) => gen(f) && !panels(f) && !rents(f), title: "Put your roof to work",
     why: (f) => `A ${f.home} has the space for panels${sunny(f) ? `, and ${f.state.startsWith("FCT") ? "Abuja" : f.state} gets some of the strongest sun in the country` : ""}. Panels and a battery can take over most of what your generator does.`,
     first: "Ask two installers for a load check, and compare what each system runs at night, not only its size.", cut: () => ({ gen: 0.3, grid: 0.75 }) },
-  { id: "estate-solar", category: "power", when: "bigger", if: (f) => f.home === "flat" && gen(f), title: "Raise shared solar with your neighbours",
+  { id: "estate-solar", category: "power", when: "bigger", if: (f) => f.home === "flat" && gen(f) && !panels(f), title: "Raise shared solar with your neighbours",
     why: () => "One system on the block’s roof can replace a generator on every balcony, and each flat needs less than you’d think.",
     first: "Put it on the agenda at the next residents’ meeting and count how many flats are interested.", cut: () => ({ gen: 0.35, grid: 0.85 }) },
-  { id: "more-solar", category: "power", when: "months", if: (f) => !!f.power.hasSolarOrInverter && (f.power.solarCoveragePercent ?? 0) < 75 && gen(f), title: "Grow the solar you already have",
+  { id: "more-solar", category: "power", when: "months", if: (f) => panels(f) && (f.power.solarCoveragePercent ?? 0) < 75 && gen(f), title: "Grow the solar you already have",
     why: (f) => `It already covers ${f.power.solarCoveragePercent === 50 ? "about half the house" : "your fans and lights"}, so the hard part is done. Adding panels or battery is simpler than starting again.`,
     first: "Ask your installer how much more your inverter can take before it needs replacing.", cut: () => ({ gen: 0.6 }) },
-  { id: "solar-care", category: "power", when: "week", if: (f) => !!f.power.hasSolarOrInverter, title: "Wash your panels",
+  { id: "solar-care", category: "power", when: "week", if: panels, title: "Wash your panels",
     why: (f) => (sunny(f) ? "Harmattan dust settles thickly in your part of the country and quietly takes a slice of your power." : "Dust, pollen and bird droppings quietly take a slice of your power."),
     first: "Wipe them with water and a soft cloth early in the morning, before they get hot.", cut: (f): Record<string, number> => (gen(f) ? { gen: 0.94 } : { grid: 0.96 }) },
   { id: "ac-24", category: "power", when: "week", if: ac, title: "Set the AC to 25 and add a fan",
@@ -154,7 +157,7 @@ export const ACTIONS: Action[] = [
     first: "Cook outside or under an open roof when it’s dry, and keep little ones away from the smoke.", good: "Protects lungs, especially children’s" },
   { id: "dry-wood", category: "cooking", when: "week", if: (f) => uses(f, "firewood"), title: "Burn only dry wood",
     why: () => "Wet wood spends its heat boiling its own water, so you burn more and smoke more.",
-    first: "Stack wood off the ground and under cover for a few weeks before you use it.", cut: () => ({ "cook-main": 0.9 }) },
+    first: "Stack wood off the ground and under cover for a few weeks before you use it.", cut: (f) => ({ [fuelLine(f, "firewood")]: 0.9 }) },
   { id: "pressure-pot", category: "cooking", when: "months", if: (f) => f.cooking.mainFuel !== undefined, title: "Use a pressure pot for beans and meat",
     why: (f) => `Beans, goat meat and shaki take the longest on the fire. A pressure pot cuts that time by more than half${f.people > 3 ? ", and you cook for a full house" : ""}.`,
     first: "Try it with beans first. That’s where you’ll notice the difference.", cut: () => ({ "cook-main": 0.85 }) },
@@ -166,7 +169,7 @@ export const ACTIONS: Action[] = [
     first: "Pick one day for stew and soup, then portion and freeze when there’s light.", cut: () => ({ "cook-main": 0.88 }) },
   { id: "gas-flame", category: "cooking", when: "week", if: (f) => uses(f, "gas-lpg"), title: "Look at the colour of your flame",
     why: () => "A blue flame is burning cleanly. Yellow means a blocked burner that wastes gas and blackens your pots.",
-    first: "Clean the burner holes with a pin, and check the hose with soapy water for leaks.", cut: () => ({ "cook-main": 0.96 }) },
+    first: "Clean the burner holes with a pin, and check the hose with soapy water for leaks.", cut: (f) => ({ [fuelLine(f, "gas-lpg")]: 0.96 }) },
   { id: "induction", category: "cooking", when: "bigger", if: (f) => goodGrid(f) && f.cooking.mainFuel !== "electric" && (f.home !== "room" || f.power.gridHoursPerDay === "most-day"), title: "Try an induction plate when there’s light",
     why: () => "You have supply for a good part of the day. Induction heats the pot and almost nothing else, and it gives off no fumes.",
     first: "Test your pots with a magnet. If it sticks, they’ll work.", cut: (f) => swapTo(f, "electric", 0.35) },
@@ -228,6 +231,9 @@ export const ACTIONS: Action[] = [
     first: "Hang one extra bag in the kitchen for clean bottles and cans.", cut: () => ({ waste: 0.93 }) },
   { id: "drains", category: "waste", when: "week", if: (f) => f.waste.disposalMethod === "dumped", title: "Keep rubbish out of the gutter",
     why: () => "Blocked drains turn heavy rain into a flood at your own door.", first: "Bag it and keep it covered until it can be collected. Never leave it by the drain.", good: "Helps prevent flooding on your street" },
+  { id: "cleansweep", category: "waste", when: "week", if: (f) => f.waste.disposalMethod === "dumped", title: "Report the heap on CleanSweep",
+    why: () => "CleanSweep is Feexet’s app for reporting dumped rubbish and blocked drains, and for joining clean-ups.",
+    first: "Take a clear photo of the heap and report where it is.", good: "Puts your street on the clean-up map" },
   { id: "teach", category: "waste", when: "months", if: (f) => f.waste.disposalMethod === "sorted", title: "Get your compound sorting too",
     why: () => "You already sort your waste. With your neighbours in, a collector has a reason to come to you.",
     first: "Set out two labelled bins where everyone passes, and tell people why.", good: "Turns one good home into many" },

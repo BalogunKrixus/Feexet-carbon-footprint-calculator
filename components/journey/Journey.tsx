@@ -14,6 +14,8 @@ import { ART, NAME, type Act, type Place, type Sprite } from "@/components/guide
 import { BuiltBy, Logo } from "@/components/Logo";
 import { Img, Stage, preload } from "@/components/guide/Stage";
 import { CHAPTERS, ENDING, hello, visibleSteps, type Beat, type Option, type Question, type Step } from "./flow";
+import { Consent } from "./Consent";
+import { useSharing, useVisit } from "./sync";
 import { CheckInPanel, isDue } from "./CheckIn";
 import { ActionsPanel } from "./Results";
 import { Compare, Finish, Good, Ideas, Means, PART, Parts, Reveal } from "./Ending";
@@ -35,9 +37,11 @@ export function Journey() {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const main = useRef<HTMLElement>(null);
 
-  useEffect(() => { Promise.resolve(useStore.persist?.rehydrate()).then(() => { const st = useStore.getState(); if (st.result && isDue(st)) st.setCurrentStep("checkin"); setReady(true); }); }, []);
+  useEffect(() => { Promise.resolve(useStore.persist?.rehydrate()).then(() => { const st = useStore.getState(); /* Saved results are worked out again, so a corrected factor reaches people who come back. */ if (st.result) st.setResult(calculate(st)); if (st.result && isDue(st)) st.setCurrentStep("checkin"); setReady(true); }); }, []);
 
   const steps = visibleSteps(s.answers).filter((x) => x.kind !== "good" || strengths(s).length > 0), at = Math.max(0, steps.findIndex((x) => x.id === s.currentStep)), step = steps[at];
+  useVisit(ready, step);
+  useSharing(ready, step);
 
   const go = useCallback((delta: 1 | -1) => {
     clearTimeout(timer.current);
@@ -46,7 +50,7 @@ export function Journey() {
     if (!next) return;
     if (next.kind === "reading") st.setResult(calculate(st));
     setAct(null); setLeaving(false);
-    st.setCurrentStep(next.kind === "reading" && delta < 0 ? "beat-power" : next.id);
+    st.setCurrentStep(next.kind === "reading" && delta < 0 ? "consent" : next.id);
   }, []);
   const jump = (id: string) => { clearTimeout(timer.current); setAct(null); setLeaving(false); s.setCurrentStep(id); };
 
@@ -103,7 +107,7 @@ export function Journey() {
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={step.id} className="gp-step" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
                 {step.kind === "welcome" && <Talk title={<>Hi! I’m {NAME}.</>} h1><p>Cooking, moving around, putting on the gen… it all leaves carbon in the air. Let’s work out your carbon footprint together.</p></Talk>}
-                {step.kind === "welcome" && <div className="gp-do"><button type="button" className="gp-btn" onClick={() => go(1)}>Let’s go</button><p className="gp-small">About 4 minutes. No sign-up. Your answers stay on this device.</p></div>}
+                {step.kind === "welcome" && <div className="gp-do"><button type="button" className="gp-btn" onClick={() => go(1)}>Let’s go</button><p className="gp-small">About 4 minutes. No sign-up. Your answers stay on this device unless you choose to share them. <a href="/privacy" target="_blank">Privacy</a></p></div>}
 
                 {step.kind === "name" && <Name act={act} onType={(a) => setAct(a)} onDone={(n) => { s.setFirstName(n); react({ pose: "delight", say: `${n}! Lovely name. Nice to meet you.` }); }} onNext={() => go(1)} busy={leaving} />}
 
@@ -114,6 +118,7 @@ export function Journey() {
                 {step.kind === "question" && <Ask question={step} state={s} act={act} busy={leaving} onPick={pick} onNext={() => { if (step.multi && !s.answers.cooking?.secondaryFuels) s.patchAnswers("cooking", { secondaryFuels: [] }); go(1); }} />}
 
                 {step.kind === "beat" && <BeatPanel beat={step} state={s} onNext={() => go(1)} />}
+                {step.kind === "consent" && <Consent onNext={() => go(1)} />}
                 {step.kind === "reading" && <Reading name={s.profile.firstName} onDone={() => go(1)} />}
                 {step.kind === "reveal" && s.result && <Reveal state={s} result={s.result} onNext={() => go(1)} />}
                 {step.kind === "means" && s.result && <Means state={s} result={s.result} onNext={() => go(1)} />}
@@ -138,6 +143,7 @@ const Chevron = () => <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5
 /** Where he is and what he is doing, on every screen. */
 function sceneFor(step: Step, s: GreenPrintState, act: Act | null, after?: number): { act: Act; cloud?: number } {
   if (step.kind === "beat") { const kg = categoryKg(s, step.category); return { act: { pose: kg > 700 ? "strain" : "lift" }, cloud: cloudSize(kg, FULL_PART) }; }
+  if (step.kind === "consent") return { act: { pose: "present", prop: "globe" } };
   if (step.kind === "reading") return { act: { pose: "notes" } };
   if (step.kind === "means") return { act: { pose: "car", fx: "drive" } };
   if (step.kind === "compare") return { act: { pose: "present", prop: "globe" } };
@@ -253,13 +259,14 @@ function Household({ onNext }: { onNext: () => void }) {
 }
 
 function Ask({ question, state, act, busy, onPick, onNext }: { question: Question; state: GreenPrintState; act: Act | null; busy: boolean; onPick: (q: Question, o: Option) => void; onNext: () => void }) {
+  const hint = typeof question.hint === "function" ? question.hint(state.answers) : question.hint;
   const options = question.options(state.answers), sel = question.selected(state.answers, state);
   // Coming back to an answered question offers Next. A first answer moves on by itself, so nothing on the page shifts.
   const [fresh] = useState(sel === undefined);
   const on = (v: string) => (Array.isArray(sel) ? sel.includes(v) : sel === v), some = Array.isArray(sel) ? sel.length > 0 : sel !== undefined;
   return (
     <div>
-      <Talk title={typeof question.title === "string" ? question.title : question.title(state.answers)} say={act?.say}>{question.hint && <p>{question.hint}</p>}</Talk>
+      <Talk title={typeof question.title === "string" ? question.title : question.title(state.answers)} say={act?.say}>{hint && <p>{hint}</p>}</Talk>
       <div className="gp-do">
         <div className="gp-opts" data-n={options.length} data-two={options.every((o) => o.art) || options.length > 4 || undefined} role={question.multi ? "group" : "radiogroup"} aria-labelledby="gp-q">
           {options.map((o, i) => (

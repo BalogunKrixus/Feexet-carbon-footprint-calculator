@@ -10,6 +10,7 @@ const WHEN = { week: "This week", months: "Next few months", bigger: "A bigger m
 const METHOD: [string, string, string][] = [
   ["Petrol, diesel, kerosene, cooking gas", `${FACTORS.emission.petrolPerLitre}, ${FACTORS.emission.dieselPerLitre.toFixed(2)} and ${FACTORS.emission.kerosenePerLitre} kg a litre; ${FACTORS.emission.lpgPerKg.toFixed(1)} kg a kg`, "IPCC 2006 Guidelines, Volume 2"],
   ["Grid electricity", `${FACTORS.emission.gridPerKwh} kg a kWh used`, "Climate Analytics, 389 g a kWh generated in Nigeria, plus 15% for losses in the wires (our assumption)"],
+  ["Solar and inverters", "Panels replace 15%, 35% or 60% of your grid power", "Our estimate, by how much of the home they run. An inverter with no panels adds 12%"],
   ["Firewood and charcoal", `${FACTORS.emission.firewoodPerKg} and ${FACTORS.emission.charcoalPerKg} kg a kg`, "IPCC 2006 factors, with 39% of Nigeria’s wood cut faster than it regrows (UNFCCC CDM report, 2024)"],
   ["Flights", `${FACTORS.emission.flightPerKm} kg a km`, "UK Government conversion factors 2023, short-haul economy, including effects at altitude"],
   ["Danfo, keke, okada, ride-hailing, buses between states", "Per person, per km", "Our estimate from typical fuel use and passengers on Nigerian roads"],
@@ -57,10 +58,17 @@ ${ideas.map((a) => `<div class="idea"><b>${esc(a.title)}</b><p>${esc(a.why)}</p>
 }
 
 export function openReport(state: GreenPrintState, result: Result, ideas: Advice[], promised: boolean): void {
-  const win = window.open("", "_blank");
-  if (!win) return;
   const date = new Date().toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" });
-  win.document.write(reportHtml(state, result, ideas, promised, date));
+  const html = reportHtml(state, result, ideas, promised, date), win = window.open("", "_blank");
+  if (!win) {
+    // The browser blocked the new window, which is common inside WhatsApp and Instagram. Save the report as a file instead.
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    a.download = "my-greenprint-report.html"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    return;
+  }
+  win.document.write(html);
   win.document.close();
   setTimeout(() => win.print(), 400);
 }

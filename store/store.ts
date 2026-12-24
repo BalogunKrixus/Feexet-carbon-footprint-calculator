@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import type { About } from "@/config/sharing";
 import {
   GreenPrintState, defaultState,
   HomeType, Kept, Result,
@@ -21,10 +22,16 @@ interface StoreActions {
   toggleAction: (actionId: string) => void;
   /** Record how each promise went, and start the next 30 days. */
   checkIn: (answers: Record<string, Kept>) => void;
+  setConsent: (consent: "yes" | "no") => void;
+  setAbout: (about: About) => void;
+  /** After everything shared from this device has been deleted. */
+  clearShared: () => void;
   reset: () => void;
 }
 
 export type Store = GreenPrintState & StoreActions;
+
+const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, "0")).join("");
 
 const safeStorage = createJSONStorage(() => {
   if (typeof window === "undefined") {
@@ -73,8 +80,14 @@ export const useStore = create<Store>()(
 
       checkIn: (checkIn) => set((s) => ({ plan: { ...s.plan, checkIn, since: Date.now() } })),
 
+      setConsent: (consent) => set((s) => ({ share: { ...s.share, consent, key: consent === "yes" ? s.share.key ?? newKey() : undefined } })),
+
+      setAbout: (about) => set((s) => ({ share: { ...s.share, about: { ...s.share.about, ...about } } })),
+
+      clearShared: () => set({ share: { consent: "no", past: [], about: {} } }),
+
       reset: () =>
-        set({ ...defaultState, rotationSeed: Math.floor(Math.random() * 10000) }),
+        set((s) => ({ ...defaultState, share: { ...defaultState.share, past: [...s.share.past, ...(s.share.key ? [s.share.key] : [])] } })),
     }),
     {
       name: "greenprint-state",

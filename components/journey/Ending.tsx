@@ -42,7 +42,7 @@ export function Compare({ result: r, onNext }: Props) {
   const marks = ([["You", r.tonnes], ["Average Nigerian", b.nigeria], ["2030 goal", b.target2030], ["World average", b.world]] as [string, number][]).sort((x, y) => x[1] - y[1]), max = marks[3][1];
   return (
     <div>
-      <Talk title={`It’s ${fairShare(r)}`}><p>{inside ? "You’re inside the goal. Let’s keep it that way." : "The Nigerian average is low because many homes have no car, generator or AC. We can bring yours down together."}</p></Talk>
+      <Talk title={`It’s ${fairShare(r)}`}><p>{inside ? "You’re inside the goal. Let’s keep it that way." : "The Nigerian average is low because many homes have no car, generator or AC. We can bring yours down together."}</p><p className="gp-note">A guide, not an exact match: Nigeria’s figure counts all emissions in the country, shared out per person.</p></Talk>
       <div className="gp-do">
         <ul className="gp-ladder gp-card-white" aria-label="Tonnes of carbon a year">
           {marks.map(([label, v], i) => <li key={label} data-me={label === "You" || undefined}><span>{label}</span><i><motion.b initial={{ scaleX: 0 }} animate={{ scaleX: v / max }} transition={{ duration: 0.8, delay: 0.25 + i * 0.12, ease: [0.2, 0.7, 0.2, 1] }} /></i><strong>{v.toFixed(1)}</strong></li>)}
@@ -131,7 +131,7 @@ export function Finish({ state, result: r, onAll, onIdeas, onReset }: Omit<Props
           <button type="button" onClick={() => openReport(state, r, n ? mine : all.slice(0, 6), n > 0)}>Full report</button>
           <button type="button" onClick={onReset}>Start over</button>
         </div>
-        <p className="gp-end"><BuiltBy /></p>
+        <p className="gp-end"><BuiltBy /><a className="gp-by" href="/privacy"><b>Privacy</b></a></p>
       </div>
       {share && <ShareCard state={state} result={r} promises={mine} after={after} onClose={() => { setShare(false); shareBtn.current?.focus(); }} />}
     </div>

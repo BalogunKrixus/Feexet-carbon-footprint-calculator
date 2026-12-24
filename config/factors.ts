@@ -3,7 +3,7 @@
  * Units are kg of CO2 equivalent: CO2, methane and nitrous oxide over 100 years.
  */
 export const FACTORS = {
-  version: "2.1",
+  version: "2.2",
   updatedAt: "2026-12-24",
 
   emission: {
@@ -73,6 +73,13 @@ export const FACTORS = {
     gridHours: { "almost-none": 1, "a-few": 3.5, "half-day": 8, "most-day": 16 },
     /** Average kW drawn while there is light, before any air conditioner. */
     homeLoadKw: { room: 0.15, flat: 0.35, bungalow: 0.4, duplex: 0.6 },
+    /**
+     * How much of the grid power a home would have used is replaced by its own panels, by how much of the home they run.
+     * Our estimate: less than the coverage itself, because homes lean on the grid whenever there is light.
+     */
+    solarGridOffset: { 0: 0, 25: 0.15, 50: 0.35, 75: 0.6 },
+    /** An inverter with no panels fills its battery from the grid, for use after light goes. Our estimate. */
+    inverterGridExtra: 1.12,
     /** Average kW over all the hours there is light. A 1 HP AC draws about 0.45 kW with its motor cycling, and runs for roughly half of those hours. */
     coolingKw: { fans: 0, "one-ac": 0.23, "several-ac": 0.6 },
     /** Most homes sit at the low end: a survey of 104 households found 14.8 litres a month on average (Ze-Gen, 2025). */
