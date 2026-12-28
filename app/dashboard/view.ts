@@ -38,6 +38,7 @@ export const VIEWS = [
   { id: "cooking", label: "Cooking", icon: "M12 3c.6 3.6 5.5 5.6 5.5 10.8a5.5 5.5 0 0 1-11 0c0-2.2 1-3.8 2.3-5 .2 1.7 1 2.7 2 3.2C10.3 8.8 10.6 5.5 12 3z" },
   { id: "transport", label: "Transport", icon: "M5 5h14a1.5 1.5 0 0 1 1.5 1.5V17h-17V6.5A1.5 1.5 0 0 1 5 5zM3.5 11.5h17M6 17v2.5M18 17v2.5M7 14.3h1.5M15.5 14.3H17" },
   { id: "waste", label: "Waste", icon: "M4 6.5h16M9 6.5V4h6v2.5M6 6.5 7 20h10l1-13.5M10 10.5v5.5M14 10.5v5.5" },
+  { id: "cleansweep", label: "CleanSweep", icon: "M15 3.5 11.5 11M7.5 11h8l2.5 9H5zM9.3 15.5 8.5 20M13 15.5l.6 4.5" },
   { id: "states", label: "States", icon: "M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 12.3a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6z" },
   { id: "promises", label: "Promises", icon: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.3l2.8 2.8L16 9.6" },
   { id: "app", label: "App use", icon: "M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3zM11 18h2" },

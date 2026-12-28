@@ -15,7 +15,7 @@ import { HIDDEN, LOOK, SPLIT_LABEL, TOPICS, TOPIC_SPLITS, VIEWS, inOrder, isShar
 import css from "./dashboard.module.css";
 
 /** One thing worth saying out loud, with the picture that goes with it. */
-interface Finding { big: string; text: string; note?: string; /** About visits to the app, not people’s answers. */ visits?: true; place: Place; act: Act }
+interface Finding { big: string; text: string; note?: string; /** About visits to the app, not people’s answers. */ visits?: true; /** From CleanSweep’s reports, not from this app. */ sweep?: true; place: Place; act: Act }
 const PROBLEMS: IndicatorId[] = ["low_light", "generator_no_solar", "smoky_cooking", "waste_unsafe"];
 const AREA_WORD: Record<string, string> = { city: "in big cities", town: "in towns", village: "in villages" };
 
@@ -35,7 +35,7 @@ function Hero({ finds, demo }: { finds: Finding[]; demo: boolean }) {
   const [i, setI] = useState(0), [said, setSaid] = useState(""), f = finds[i % Math.max(finds.length, 1)];
   const now: Finding = f ?? { big: "Not enough people yet", text: "Try a wider choice of state, area or period.", place: "market", act: { pose: "think" } };
   const copy = async () => {
-    const line = `${demo ? "PRACTICE DATA, NOT REAL. " : ""}${now.big} ${now.text} ${now.note ? `(${now.note}.) ` : ""}${now.visits ? "" : "People chose to take part, so this is not a sample of all Nigerians. "}Source: GreenPrint by Feexet, ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.`;
+    const line = `${demo ? "PRACTICE DATA, NOT REAL. " : ""}${now.big} ${now.text} ${now.note ? `(${now.note}.) ` : ""}${now.visits || now.sweep ? "" : "People chose to take part, so this is not a sample of all Nigerians. "}Source: ${now.sweep ? "CleanSweep" : "GreenPrint"} by Feexet, ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.`;
     try { await navigator.clipboard.writeText(line); setSaid("Copied"); } catch { setSaid("Copying is blocked here"); }
     setTimeout(() => setSaid(""), 2200);
   };
@@ -99,11 +99,11 @@ function StatesTable({ data, query, onOpen }: { data: Data; query: string; onOpe
   );
 }
 
-function Sweep({ data }: { data: Data }) {
+function Sweep({ data, title = "CleanSweep, beside the answers" }: { data: Data; title?: string }) {
   const [by, setBy] = useState<"reports" | "resolved" | "volunteers">("reports"), rows = [...data.sweep].sort((a, b) => b[by] - a[by]).slice(0, 10);
   return (
-    <Card wide title="CleanSweep, beside the answers" sub={rows.length ? "All-time totals of dirty places people reported." : undefined} topic="Waste" side={rows.length ? <Pick label="Show" value={by} options={[["reports", "Reports"], ["resolved", "Resolved"], ["volunteers", "Volunteers"]]} onChange={setBy} /> : undefined}>
-      {rows.length ? <Bars rows={rows.map((r) => ({ id: r.state, label: r.state, value: r[by], text: num(r[by]), more: `${pct(r.reports ? r.resolved / r.reports : null)} resolved` }))} />
+    <Card wide title={title} sub={rows.length ? "All-time totals of dirty places people reported." : undefined} topic="Waste" side={rows.length ? <Pick label="Show" value={by} options={[["reports", "Reports"], ["resolved", "Resolved"], ["volunteers", "Volunteers"]]} onChange={setBy} /> : undefined}>
+      {rows.length ? <Bars rows={rows.map((r) => ({ id: r.state, label: r.state === "Unknown" ? "State not known" : r.state, value: r[by], text: num(r[by]), more: `${pct(r.reports ? r.resolved / r.reports : null)} resolved` }))} />
         : <div className={css.empty}><Img n="bins" /><p><b>Not connected yet</b>Once CleanSweep is live with its new totals address, its reports, clean-ups and volunteers will show here by state.</p></div>}
     </Card>
   );
@@ -135,9 +135,12 @@ export function Board({ data }: { data: Data }) {
   const map = <StateMap data={data} metric={shown} options={own} onMetric={setMetric} onOnly={(s) => filter({ state: s })} />;
   const parts = partsOf(data), opened = data.steps[0]?.n ?? 0, answered = data.promises.reduce((a, p) => a + (p.answered ?? 0), 0), keptN = data.promises.reduce((a, p) => a + (p.kept ?? 0), 0), made = data.promises.reduce((a, p) => a + (p.n ?? 0), 0), madeKg = data.promises.reduce((a, p) => a + (p.kg ?? 0), 0);
 
+  const sweepOf = (k: "reports" | "resolved" | "volunteers") => data.sweep.reduce((a, r) => a + r[k], 0), reports = sweepOf("reports"), resolved = sweepOf("resolved"), helpers = sweepOf("volunteers"), places = data.sweep.filter((r) => r.state !== "Unknown").length;
+
   const finds = ((): (Finding | null)[] => {
     if (topic) return data.indicators.filter((i) => i.topic === topic).map((i) => factOf(data, i.id)).concat(topic === "Power" && data.all.gen_litres != null ? { big: `${num(data.all.gen_litres)} litres`, text: `of generator fuel a year for the average home, counting homes with none, from the ${whoIn(data)}.`, place: "power", act: { pose: "noise" } } : null);
     if (view === "promises") return [made ? { big: num(made), text: `promises made. If every one is kept, that is ${tonnes(madeKg)} tonnes less a year.`, place: "market", act: { pose: "plant" } } : null, answered ? { big: pct(keptN / answered), text: `of the ${num(answered)} promises people reported back on were kept, fully or partly.`, place: "market", act: { pose: "proud" } } : null];
+    if (view === "cleansweep") return [reports ? { big: `${num(resolved)} of ${num(reports)}`, text: `accepted ${reports === 1 ? "report" : "reports"} of dirty places ${resolved === 1 ? "has" : "have"} been resolved.`, sweep: true, place: "home", act: { pose: "bins" } } : null];
     if (view === "app") return [opened ? { big: pct(data.saw / opened), text: `of ${num(opened)} new visits went all the way to a result.`, visits: true, place: "road", act: { pose: "selfie" } } : null];
     return [...PROBLEMS.map((id) => ({ v: data.all[id] ?? 0, x: factOf(data, id) })).sort((a, b) => b.v - a.v).map((r) => r.x), data.all.kg ? { big: `${tonnes(data.all.kg)} tonnes`, text: `a year each, on average, for the ${whoIn(data)}. ${parts[0].label} is the biggest part, at ${pct((parts[0].v ?? 0) / data.all.kg)}.`, place: LOOK.Footprint.place, act: LOOK.Footprint.act } : null];
   })().filter((x): x is Finding => !!x);
@@ -154,6 +157,10 @@ export function Board({ data }: { data: Data }) {
     </>,
     states: () => <StatesTable data={data} query={query} onOpen={(s) => { filter({ state: s, view: "" }); window.scrollTo(0, 0); }} />,
     promises: () => <Promises data={data} />,
+    cleansweep: () => <>
+      {reports > 0 && <Facts items={[{ big: num(reports), text: "reports accepted by CleanSweep" }, { big: num(resolved), text: "resolved" }, { big: num(helpers), text: "volunteer sign-ups" }, { big: num(places), text: `${places === 1 ? "state" : "states"} with a report` }]} />}
+      <Sweep data={data} title="Reports by state" />
+    </>,
     people: () => <People key={query} query={query} />,
     app: () => <>
       <Card title="How far new visits get" sub="Visits are not tied to a state or area, so only the period applies." topic="Transport"><Bars whole rows={data.steps.map((s) => ({ id: s.label, label: s.label, value: opened ? s.n / opened : 0, text: opened ? pct(s.n / opened) : "0", more: `${num(s.n)} visits` }))} /></Card>
@@ -180,18 +187,18 @@ export function Board({ data }: { data: Data }) {
         <main className={css.main} aria-busy={busy}>
           <header className={css.bar}>
             <h1>{here.label}{data.demo && <em title="These figures include made-up responses">Practice data, do not share</em>}</h1>
-            <div className={css.filters}>
+            {view !== "cleansweep" && <div className={css.filters}>
               <Pick label="Period" value={String(f.days ?? "")} options={[["", "All time"], ["30", "Last 30 days"], ["90", "Last 90 days"], ["365", "Last year"]]} onChange={(days) => filter({ days })} />
               {view !== "app" && <><Pick label="State" value={f.state ?? ""} options={[["", "All states"], ...NIGERIAN_STATES.map((s) => [s, s] as const)]} onChange={(state) => filter({ state })} />
                 <Pick label="Area" value={f.area ?? ""} options={[["", "All areas"], ["city", "Big city"], ["town", "Town"], ["village", "Village"]]} onChange={(area) => filter({ area })} /></>}
               {(f.state || f.area || f.days) && <button type="button" className={css.text} onClick={() => filter({ state: "", area: "", days: "" })}>Clear</button>}
-            </div>
+            </div>}
             {busy && <i className={css.loading} />}
           </header>
           <div className={css.body} data-busy={busy || undefined}>
-            {view !== "states" && view !== "people" && <Hero key={view} finds={finds} demo={data.demo} />}
+            {view !== "states" && view !== "people" && !(view === "cleansweep" && !reports) && <Hero key={view} finds={finds} demo={data.demo} />}
             {(topic ? topicBody : body[view])()}
-            <p className={css.note}><b>Saying it right.</b> These people found the app and chose to share, so they are not a sample of all Nigerians. Say “of the people who took part”. The range from chance alone does not cover who chose to take part.</p>
+            <p className={css.note}><b>Saying it right.</b> {view === "cleansweep" ? "These are all-time totals from Feexet’s CleanSweep app, updated once a day. They show what people reported there, not every dirty place in Nigeria." : <>These people found the app and chose to share, so they are not a sample of all Nigerians. Say “of the people who took part”. The range from chance alone does not cover who chose to take part.</>}</p>
           </div>
         </main>
       </div>
