@@ -1,0 +1,40 @@
+.page { min-height: 100dvh; background: #fff; color: #0B2E45; font-size: 17px; line-height: 1.6; }
+.page h1, .page h2, .page h3 { font-weight: 700; letter-spacing: -.03em; line-height: 1.15; text-wrap: balance; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 1060px; margin: 0 auto; padding: 10px 20px; --on-sky: #0B2E45; }
+.logo { display: flex; align-items: center; min-height: 44px; } .top nav { display: flex; gap: 4px; }
+.top nav a { white-space: nowrap; display: flex; align-items: center; min-height: 44px; padding: 0 12px; font-size: 16px; font-weight: 700; } .top nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 28px; max-width: 1020px; margin: 0 auto; padding: 34px 48px 0; border-radius: 30px; }
+.hero > div { align-self: center; padding-bottom: 34px; } .hero h1 { margin-top: 6px; font-size: clamp(30px, 4.6vw, 48px); } .hero > img { width: auto; height: clamp(150px, 22vw, 230px); margin-bottom: 18px; }
+.hero nav { display: flex; gap: 16px; font-size: 15px; } .hero nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+
+.text { max-width: 700px; margin: 0 auto; padding: 30px 20px 8px; } .text h2 { margin: 40px 0 8px; font-size: 27px; } .text h3 { margin: 22px 0 2px; font-size: 19px; }
+.text p { margin-top: 12px; color: #2B4A61; text-wrap: pretty; } .text h3 + p { margin-top: 4px; } .text a { color: #0B2E45; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.text ul, .text ol { margin-top: 12px; padding-left: 22px; color: #2B4A61; } .text ul { list-style: disc; } .text ol { list-style: decimal; } .text li { margin-top: 7px; padding-left: 4px; } .text li b, .text p b { color: #0B2E45; }
+.answer p { margin-top: 0; font-size: 21px; line-height: 1.5; color: #0B2E45; } .answer p + p { margin-top: 12px; } .text .date { margin-top: 40px; font-size: 15px; }
+
+.scroll { margin-top: 18px; overflow-x: auto; } .scroll table { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; } .scroll caption { padding-bottom: 8px; font-weight: 700; text-align: left; }
+.scroll th, .scroll td { padding: 10px 12px; border-bottom: 1px solid #DCE5EB; text-align: right; } .scroll th:first-child { padding-left: 0; text-align: left; } .scroll thead th { font-size: 14px; line-height: 1.3; vertical-align: bottom; } .scroll tbody th { font-weight: 500; }
+.scroll tr[data-mark] > * { background: #FFF0C4; font-weight: 700; } .scroll tr[data-mark] > th:first-child { padding-left: 10px; }
+
+.sum { margin-top: 30px; padding: 24px 26px 26px; border-radius: 26px; background: #E6F5EC; } .text .sum h2 { margin: 0; font-size: 24px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-top: 16px; } .fields label > span:first-child { display: block; margin-bottom: 5px; font-size: 15px; font-weight: 600; }
+.fields input, .fields select { width: 100%; height: 50px; padding: 0 14px; border: 1.5px solid #6E8C9E; border-radius: 14px; background: #fff; color: #0B2E45; font: inherit; } .unit { position: relative; display: block; } .unit input { padding-right: 74px; appearance: textfield; } .unit input::-webkit-inner-spin-button { appearance: none; } .unit i { position: absolute; right: 14px; top: 0; line-height: 50px; font-style: normal; font-size: 15px; color: #3D5B70; pointer-events: none; }
+.text .out { margin-top: 20px; } .out b { display: block; font-size: 42px; line-height: 1.1; letter-spacing: -.035em; } .out span { display: block; } .text .fine { margin-top: 10px; font-size: 15px; }
+
+.start { display: flex; align-items: center; justify-content: space-between; gap: 28px; max-width: 1020px; margin: 44px auto 0; padding: 30px 40px; border-radius: 30px; background: #FFCB4F; } .start p { max-width: 560px; } .start b { display: block; margin-bottom: 4px; font-size: 25px; line-height: 1.2; letter-spacing: -.03em; }
+.btn { flex: none; display: inline-flex; align-items: center; min-height: 54px; padding: 0 26px; border-radius: 27px; background: #0B2E45; color: #fff; font-weight: 700; } .btn:hover { background: #15476A; }
+.more { max-width: 1060px; margin: 0 auto; padding: 48px 20px 8px; } .more > h2 { font-size: 27px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 26px 20px; margin-top: 18px; } .cards a { display: block; } .cards span { display: grid; place-items: end center; height: 168px; border-radius: 22px; overflow: hidden; } .cards img { width: auto; height: 138px; margin-bottom: 8px; transition: transform .2s; } .cards a:hover img { transform: translateY(-4px); }
+.cards b { display: block; margin-top: 12px; font-size: 19px; line-height: 1.25; letter-spacing: -.02em; } .cards a:hover b { text-decoration: underline; text-underline-offset: 3px; } .cards i { display: block; margin-top: 4px; font-style: normal; font-size: 16px; line-height: 1.45; color: #35536A; }
+.list { max-width: 1060px; margin: 0 auto; padding: 26px 20px 0; } .list h1 { font-size: clamp(32px, 5vw, 50px); } .list > p { max-width: 640px; margin-top: 10px; font-size: 19px; color: #2B4A61; }
+
+.about .text { padding-top: 56px; } .about h1 { font-size: clamp(31px, 5vw, 46px); } .text .lead { margin-top: 14px; font-size: 20px; line-height: 1.5; }
+.foot { max-width: 1060px; margin: 56px auto 0; padding: 26px 20px 44px; border-top: 1px solid #DCE5EB; font-size: 15px; } .foot nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 2px 24px; } .foot nav a { display: flex; align-items: center; min-height: 44px; line-height: 1.35; } .foot a:hover { text-decoration: underline; text-underline-offset: 3px; } .foot p { margin-top: 16px; } .foot p a { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 1060px) { .hero, .start { margin-inline: 20px; } }
+@media (max-width: 640px) {
+  .hero { grid-template-columns: 1fr; gap: 0; margin-inline: 14px; padding: 16px 22px 0; border-radius: 24px; } .hero > div { padding-bottom: 14px; } .hero > img { height: 140px; margin: 0 auto 10px; }
+  .answer p { font-size: 19px; } .start { flex-direction: column; align-items: stretch; gap: 18px; margin-inline: 14px; padding: 24px 22px; } .btn { justify-content: center; } .sum { padding: 20px 18px 22px; } .top { padding-inline: 14px; } .top nav a { padding: 0 8px; font-size: 15px; } .top nav { gap: 0; } .top .logo svg { height: 26px; }
+}
+@media (prefers-reduced-motion: reduce) { .cards img { transition: none; } }

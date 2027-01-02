@@ -1,13 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { SITE } from "@/config/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://carbon-calculator.feexet.com"),
-  title: "GreenPrint: Know your carbon footprint",
-  description: "Meet Patsy. Answer a few questions about an ordinary Nigerian day and work out your carbon footprint together. By Feexet.",
-  openGraph: { type: "website", siteName: "GreenPrint by Feexet", locale: "en_NG", url: "/", title: "What’s your carbon footprint?", description: "Meet Patsy. Answer a few questions about your ordinary day and find out in about 4 minutes." },
-  twitter: { card: "summary_large_image" },
-  keywords: ["carbon footprint", "Nigeria", "climate", "sustainability", "Feexet"],
+  metadataBase: new URL(SITE),
+  title: "GreenPrint by Feexet",
 };
 
 export const viewport: Viewport = { themeColor: "#FFCB4F" };
@@ -17,7 +14,7 @@ const TIDY = `try{if(location.pathname==="/"&&(location.search||location.hash)){
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="h-full">
+    <html lang="en-NG" className="h-full">
       <head>
         <script dangerouslySetInnerHTML={{ __html: TIDY }} />
         <link

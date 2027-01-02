@@ -9,6 +9,8 @@ A carbon footprint calculator for Nigeria, by Feexet. Patsy, a small round guide
 - `config/factors.ts` holds every number with its source. `engine/` does the sums and picks the advice from `content/actions.ts`.
 - `config/sharing.ts` and `lib/share.ts` say exactly what may leave a person's device.
 - `lib/server/` is the backend: database, sign-in, limits and every dashboard figure. `db/migrations/` holds the tables.
+- `config/site.ts` lists every public page with its Google title and description. The sitemap, menus and links read it. The pages are in `app/guides/` and `app/how-it-works/`, and take their numbers from `config/factors.ts`. Change a page's `updated` date only when its content really changes.
+- `config/africa.ts` holds emissions per person for each African country. Refresh it once a year from the address in the file.
 - `app/dashboard/` is the staff dashboard. `app/privacy/` tells people what is kept and lets them delete it.
 
 ## Run it

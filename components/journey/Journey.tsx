@@ -106,8 +106,8 @@ export function Journey() {
           <section className="gp-side">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={step.id} className="gp-step" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
-                {step.kind === "welcome" && <Talk title={<>Hi! I’m {NAME}.</>} h1><p>Cooking, moving around, putting on the gen… it all leaves carbon in the air. Let’s work out your carbon footprint together.</p></Talk>}
-                {step.kind === "welcome" && <div className="gp-do"><button type="button" className="gp-btn" onClick={() => go(1)}>Let’s go</button><p className="gp-small">About 4 minutes. No sign-up. Your answers stay on this device unless you choose to share them. <a href="/privacy" target="_blank">Privacy</a></p></div>}
+                {step.kind === "welcome" && <Talk title={<>Hi! I’m {NAME}.</>} big><p>Cooking, moving around, putting on the gen… it all leaves carbon in the air. Let’s work out your carbon footprint together.</p></Talk>}
+                {step.kind === "welcome" && <div className="gp-do"><button type="button" className="gp-btn" onClick={() => go(1)}>Let’s go</button><p className="gp-small">About 4 minutes. No sign-up. Your answers stay on this device unless you choose to share them. <a href="/privacy" target="_blank">Privacy</a>, <a href="#about">about the calculator</a></p></div>}
 
                 {step.kind === "name" && <Name act={act} onType={(a) => setAct(a)} onDone={(n) => { s.setFirstName(n); react({ pose: "delight", say: `${n}! Lovely name. Nice to meet you.` }); }} onNext={() => go(1)} busy={leaving} />}
 
@@ -184,11 +184,10 @@ function SoFar({ kg }: { kg: number }) {
 }
 
 /** His speech bubble. The question sits in it, and so does what he says back. */
-export function Talk({ title, children, h1, say }: { title: ReactNode; children?: ReactNode; h1?: boolean; say?: string }) {
-  const H = h1 ? "h1" : "h2";
+export function Talk({ title, children, big, say }: { title: ReactNode; children?: ReactNode; big?: boolean; say?: string }) {
   return (
     <div className="gp-talk" data-say={say ? true : undefined}>
-      <H tabIndex={-1} id="gp-q" className={say ? "gp-away" : undefined}>{title}</H>
+      <h2 tabIndex={-1} id="gp-q" data-big={big} className={say ? "gp-away" : undefined}>{title}</h2>
       <div className={say ? "gp-away" : undefined}>{children}</div>
       <p className="gp-say" role="status">{say && <motion.span key={say} initial={{ opacity: 0, scale: 0.86 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 420, damping: 18 }}>{say}</motion.span>}</p>
     </div>

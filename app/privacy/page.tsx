@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { DeleteShared } from "./DeleteShared";
+import { meta } from "@/config/site";
 import css from "./privacy.module.css";
 
-export const metadata: Metadata = { title: "What GreenPrint keeps" };
+export const metadata = meta("/privacy", "What GreenPrint keeps", "What GreenPrint stores, why, who can see it, and how to delete what you shared.", "website");
 
 export default function Privacy() {
   return (
