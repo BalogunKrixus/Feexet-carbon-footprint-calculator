@@ -5,6 +5,8 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: "GreenPrint by Feexet",
+  /** Proves to Google Search Console that Feexet owns this site. Keep it, or access is lost. */
+  verification: { google: "4hkk_7jDaPBxfB5qgcpwxXNFij5g_IZBwoCwhheSD6o" },
 };
 
 export const viewport: Viewport = { themeColor: "#FFCB4F" };
